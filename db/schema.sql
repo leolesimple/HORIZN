@@ -31,9 +31,6 @@ CREATE TABLE IF NOT EXISTS stop_times (
   stop_sequence  INTEGER
 );
 
-CREATE INDEX IF NOT EXISTS idx_stop_times_trip ON stop_times(trip_id);
-CREATE INDEX IF NOT EXISTS idx_stop_times_stop ON stop_times(stop_id);
-
 CREATE TABLE IF NOT EXISTS calendar (
   service_id  TEXT PRIMARY KEY,
   monday      INTEGER NOT NULL DEFAULT 0,
