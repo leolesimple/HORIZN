@@ -9,7 +9,7 @@ Moteur Node.js/Express qui fusionne **PRIM (SIRI)** et **GTFS statique** en une 
 ## 🔥 Quick Start
 
 ```bash
-docker compose up -d                # Lancement (port 3003)
+docker compose up -d                # Lancement (port 3003, non publié sur l'hôte)
 npm run keys list                   # Gestion des clés API
 npm run setup-gtfs                  # Import GTFS (automatique dans l'image Docker)
 ```
