@@ -64,8 +64,9 @@ class DeparturesService {
       if (gtfs.isAvailable()) {
         try {
           gtfsRows = gtfs.getScheduledDepartures(stopId, { horizon });
-          gtfsOk   = true;
-          status.reportSourceOk('static');
+          gtfsOk   = gtfs.hasService();
+          if (gtfsOk) status.reportSourceOk('static');
+          else status.reportSourceDown('static', new Error('Calendrier GTFS vide ou périmé'));
         } catch (err) {
           // Silence volontaire: erreur propagée via le comportement global de l'API.
           status.reportSourceDown('static', err);

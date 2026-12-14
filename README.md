@@ -11,7 +11,7 @@ Moteur Node.js/Express qui fusionne **PRIM (SIRI)** et **GTFS statique** en une 
 ```bash
 docker compose up -d                # Lancement (port 3003)
 npm run keys list                   # Gestion des clés API
-npm run setup-gtfs                  # Import GTFS (ou cron auto)
+npm run setup-gtfs                  # Import GTFS (automatique dans l'image Docker)
 ```
 
 Toutes les routes nécessitent une clé API dans le header `X-API-Key`.
@@ -150,14 +150,16 @@ Cache : 30s par stopId (PRIM StopMonitoring).
 
 ## `GET /timetable`
 
-Horaires GTFS statiques complets pour une journée entière. Nécessite une base GTFS chargée (`npm run setup-gtfs` ou cron).
+Horaires GTFS statiques complets pour une journée entière. Nécessite une base GTFS chargée (`npm run setup-gtfs`, ou le réimport automatique
+de l'image Docker : au démarrage puis toutes les 6 h, activé par `GTFS_AUTO_REFRESH=1`).
 
 | Param | Type | Défaut | Description |
 |-------|------|--------|-------------|
 | `stopId` | `string` | **requis** | ID zdaid |
 | `date` | `string` | aujourd'hui | `YYYY-MM-DD` |
 
-Répond `count: 0` + `status: "down"` (503) si la base GTFS est indisponible,
+Répond `count: 0` + `status: "down"` (503) si la base GTFS est indisponible ou si
+son calendrier ne couvre pas la date demandée,
 plutôt que l'erreur dédiée d'avant — voir [Mode dégradé](#-mode-dégradé).
 
 ---

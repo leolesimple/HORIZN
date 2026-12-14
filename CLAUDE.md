@@ -120,7 +120,14 @@ Rôles : `frontend` (routes publiques) et `admin` (admin + publiques). JWT `Bear
 
 Télécharge le ZIP IDFM si > 24 h, hash SHA256 → skip si inchangé, sinon rebuild complet dans
 `data/infostation.db.tmp` (pragmas rapides, batches de 50 000) puis `fs.renameSync` atomique
-(downtime < 1 ms). En prod : cron `5 8,13,17 * * *` via `scripts/refresh-gtfs.sh` (`docker exec`).
+(downtime < 1 ms). `GTFSService` rouvre la base quand son inode change, sans redémarrage.
+
+La base n'est pas remplacée si `stop_times` est vide ou si `calendar` ne va pas jusqu'à aujourd'hui.
+Un verrou `data/.gtfs_lock` (ignoré après 1 h) interdit deux imports simultanés.
+
+**Planification** : `GTFSRefreshService` lance ce script dans un processus séparé, au démarrage puis
+toutes les 6 h, si `GTFS_AUTO_REFRESH=1` (posé dans le `Dockerfile`, absent en dev et en CI). Aucun
+cron externe.
 
 Le script importe `stops`, `routes`, `trips`, `stop_times`, `calendar`, `shapes`. Pour reconstruire une base après un changement d'import sans nouveau ZIP, supprimer `data/.gtfs_hash` avant de relancer (sinon le hash identique fait un skip).
 
