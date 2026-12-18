@@ -139,7 +139,7 @@ Le script importe `stops`, `routes`, `trips`, `stop_times`, `calendar`, `shapes`
 
 ## Déploiement
 
-`docker-compose.yml` ne monte que `./json` (ro), `./data`, `./.env` (ro) — `./js/cache` n'est plus
+`docker-compose.yml` ne monte que `./data` et `./.env` (ro) (`json/` est embarqué dans l'image) — `./js/cache` n'est plus
 monté depuis le passage du cache à SQLite (le cache vit désormais sous `./data`, déjà monté).
 **Le code n'est pas monté** → toute modif de `js/` exige une nouvelle image : en prod, release puis
 bump du tag dans `docker-compose.yml` et `docker compose pull && docker compose up -d` ; en local,

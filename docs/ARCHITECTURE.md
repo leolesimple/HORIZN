@@ -328,7 +328,7 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build hor
 ```
 
 - Image : `node:20-alpine`
-- Volume mounts : `json` (ro), `data` (rw), `.env` (ro) — pas de montage `js/cache` depuis le passage à SQLite
+- Volume mounts : `data` (rw), `.env` (ro) (`json/` embarqué dans l'image) — pas de montage `js/cache` depuis le passage à SQLite
 - Network : `heartbeat-net` (external)
 - HEALTHCHECK : `GET :3003/health` toutes les 30s, 3 retries
 
