@@ -16,6 +16,7 @@ const gtfs       = require('./services/GTFSService');
 const traffic    = require('./services/TrafficService');
 const search     = require('./services/SearchService');
 const equipment  = require('./services/EquipmentService');
+const gtfsRefresh = require('./services/GTFSRefreshService');
 const cache      = require('./services/CacheService');
 const statusService = require('./services/SystemStatusService');
 const { requireAdmin, requireFrontend } = require('./middleware/auth');
@@ -303,8 +304,10 @@ app.get('/timetable', rateLimitPublic, requireFrontend, maintenanceGuard, (req, 
   if (gtfs.isAvailable()) {
     try {
       rows = gtfs.getDayTimetable(stopId, date);
-      staticOk = true;
-      statusService.reportSourceOk('static');
+      staticOk = gtfs.hasService(date);
+      // L'état global suit la date du jour, pas la date demandée par le client
+      if (gtfs.hasService()) statusService.reportSourceOk('static');
+      else statusService.reportSourceDown('static', new Error('Calendrier GTFS vide ou périmé'));
     } catch (err) {
       console.error(`[ERROR] /timetable stopId=${stopId}: ${err.message}`);
       statusService.reportSourceDown('static', err);
@@ -594,6 +597,7 @@ function start() {
       console.log(`   GTFS: ${fs.existsSync(DB_PATH) ? '✓' : '✗'}  |  Cache: ${fs.existsSync(cache.DB_PATH) ? '✓' : '✗'}`);
     }
     _warmupSources();
+    gtfsRefresh.start();
   });
 }
 
@@ -602,6 +606,8 @@ function shutdown(signal) {
     if (!server) { process.exit(0); return; }
 
     console.log(`\n[SIGNAL] ${signal} reçu. Arrêt gracieux…`);
+
+    gtfsRefresh.stop();
 
     // Stop d'accepter les nouvelles requêtes
     server.close(async () => {

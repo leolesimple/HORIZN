@@ -7,7 +7,7 @@ API REST Node.js/Express pour les transports Île-de-France. Fusionne le temps r
 Backend pur : aucun fichier statique servi. Docker + Cloudflare Tunnel, port 3003.
 
 ## Stack
-Node.js 20, Express 5, better-sqlite3, axios, rate-limiter-flexible, jsonwebtoken. Pas de TypeScript, pas de framework de test.
+Node.js 24, Express 5, better-sqlite3, axios, rate-limiter-flexible, jsonwebtoken. Pas de TypeScript, pas de framework de test.
 
 ## Commandes
 
@@ -120,14 +120,21 @@ Rôles : `frontend` (routes publiques) et `admin` (admin + publiques). JWT `Bear
 
 Télécharge le ZIP IDFM si > 24 h, hash SHA256 → skip si inchangé, sinon rebuild complet dans
 `data/infostation.db.tmp` (pragmas rapides, batches de 50 000) puis `fs.renameSync` atomique
-(downtime < 1 ms). En prod : cron `5 8,13,17 * * *` via `scripts/refresh-gtfs.sh` (`docker exec`).
+(downtime < 1 ms). `GTFSService` rouvre la base quand son inode change, sans redémarrage.
+
+La base n'est pas remplacée si `stop_times` est vide ou si `calendar` ne va pas jusqu'à aujourd'hui.
+Un verrou `data/.gtfs_lock` (ignoré après 1 h) interdit deux imports simultanés.
+
+**Planification** : `GTFSRefreshService` lance ce script dans un processus séparé, au démarrage puis
+toutes les 6 h, si `GTFS_AUTO_REFRESH=1` (posé dans le `Dockerfile`, absent en dev et en CI). Aucun
+cron externe.
 
 Le script importe `stops`, `routes`, `trips`, `stop_times`, `calendar`, `shapes`. Pour reconstruire une base après un changement d'import sans nouveau ZIP, supprimer `data/.gtfs_hash` avant de relancer (sinon le hash identique fait un skip).
 
 ## Pièges connus
 
 - **Port par défaut** : `index.js` fait `process.env.PORT || '3000'` ; tout le reste (compose, Dockerfile, docs, Tunnel) suppose **3003**. Toujours exporter `PORT` en local.
-- **`trust proxy` = 1** (`index.js`) : suppose un seul proxy devant (le Tunnel). Le port `3003` est publié sur l'hôte (`3003:3003`) ; un accès direct permet de forger `X-Forwarded-For` et donc de contourner le quota par IP des requêtes non authentifiées.
+- **`trust proxy` = 1** (`index.js`) : suppose un seul proxy devant (le Tunnel). Le port `3003` n'est pas publié sur l'hôte : l'API n'est joignable que via `heartbeat-net`. Le publier permettrait de forger `X-Forwarded-For` et de contourner le quota par IP des requêtes non authentifiées.
 
 ## Déploiement
 
@@ -187,7 +194,7 @@ ne sont pas soumis, `enforce_admins: false`). **Sans ce secret configuré, le jo
 requis par la protection de branche).
 
 `semantic-release` et ses plugins exigent Node ≥ 22 (`engines`) — sans rapport avec le runtime de
-l'app (Node 20). Le job `release` a son propre `setup-node` à `22`.
+l'app (Node 24). Le job `release` a son propre `setup-node` à `22`.
 
 Pas de `[skip ci]` sur le commit de release : sinon GitHub Actions saute aussi le push de tag qui
 en découle (même commit, même message) et `publish` ne se déclenche jamais. Le re-run de

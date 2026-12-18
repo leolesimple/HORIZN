@@ -16,6 +16,8 @@ const ZIP_PATH = process.env.GTFS_ZIP_PATH || path.join(__dirname, '..', '..', '
 const DB_PATH  = process.env.DATABASE_PATH || path.join(__dirname, '..', '..', 'data', 'infostation.db');
 const SCHEMA   = path.join(__dirname, '..', '..', 'db', 'schema.sql');
 const HASH_FILE = path.join(path.dirname(DB_PATH), '.gtfs_hash');
+const LOCK_FILE = path.join(path.dirname(DB_PATH), '.gtfs_lock');
+const LOCK_STALE_MS = 3600000;
 
 const BATCH_SIZE = 50000;
 
@@ -28,6 +30,11 @@ async function main() {
   fs.mkdirSync(path.dirname(ZIP_PATH), { recursive: true });
   fs.mkdirSync(path.dirname(DB_PATH),  { recursive: true });
 
+  if (!acquireLock()) {
+    console.log('  └─ Import déjà en cours, abandon');
+    return;
+  }
+
   await downloadIfStale();
 
   const zipHash = sha256(ZIP_PATH);
@@ -39,7 +46,12 @@ async function main() {
   }
 
   q(`  └─ Nouveau ZIP (${zipHash.slice(0,12)}…), import…`);
-  await rebuildDB();
+  try {
+    await rebuildDB();
+  } catch (err) {
+    fs.rmSync(DB_PATH + '.tmp', { force: true }); // plusieurs Go à ne pas laisser traîner
+    throw err;
+  }
   writeHash(zipHash);
   q(`  ✅ Terminé (${(fs.statSync(DB_PATH).size / 1e9).toFixed(1)} GB)`);
 }
@@ -50,9 +62,11 @@ async function downloadIfStale() {
     if (age < 24) return;
   }
   q('  └─ Téléchargement…');
+  // Écriture dans un fichier partiel : un ZIP tronqué ne doit pas passer pour frais
+  const PART_PATH = ZIP_PATH + '.part';
   await new Promise((resolve, reject) => {
-    const file = fs.createWriteStream(ZIP_PATH);
-    https.get(GTFS_URL, res => {
+    const file = fs.createWriteStream(PART_PATH);
+    const req = https.get(GTFS_URL, res => {
       if (res.statusCode !== 200) { reject(new Error(`HTTP ${res.statusCode}`)); return; }
       const total = parseInt(res.headers['content-length'] || '0', 10);
       let dl = 0, pct = -1;
@@ -61,9 +75,36 @@ async function downloadIfStale() {
         if (total) { const n = Math.floor(dl/total*100); if (n !== pct && n % 10 === 0) { process.stdout.write(`\r    ${n}%`); pct = n; } }
       });
       res.pipe(file);
-      file.on('finish', () => { file.close(); process.stdout.write('\n'); resolve(); });
-    }).on('error', err => { fs.unlink(ZIP_PATH, () => {}); reject(err); });
+      res.on('aborted', () => reject(new Error('Téléchargement interrompu')));
+      file.on('finish', () => {
+        file.close();
+        process.stdout.write('\n');
+        if (total && dl !== total) return reject(new Error(`Téléchargement incomplet (${dl}/${total})`));
+        resolve();
+      });
+      file.on('error', reject);
+    });
+    req.on('error', reject);
+    req.setTimeout(60000, () => req.destroy(new Error('Téléchargement : délai dépassé')));
   });
+  fs.renameSync(PART_PATH, ZIP_PATH);
+}
+
+/** Verrou fichier : un seul import à la fois (planificateur ou lancement manuel). */
+function acquireLock() {
+  try {
+    if (Date.now() - fs.statSync(LOCK_FILE).mtimeMs > LOCK_STALE_MS) fs.unlinkSync(LOCK_FILE);
+  } catch { /* pas de verrou */ }
+  try {
+    fs.writeFileSync(LOCK_FILE, String(process.pid), { flag: 'wx' });
+  } catch (err) {
+    if (err.code === 'EEXIST') return false;
+    throw err;
+  }
+  process.on('exit', () => { try { fs.unlinkSync(LOCK_FILE); } catch { /* déjà supprimé */ } });
+  process.on('SIGTERM', () => process.exit(143));
+  process.on('SIGINT',  () => process.exit(130));
+  return true;
 }
 
 function sha256(f) { return crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex'); }
@@ -138,6 +179,16 @@ async function rebuildDB() {
     CREATE INDEX IF NOT EXISTS idx_trips_service_id   ON trips(service_id);
   `);
 
+  // Garde-fou : on ne remplace jamais la base par une base inutilisable
+  const { last } = db.prepare('SELECT MAX(end_date) AS last FROM calendar').get();
+  const hasTimes = db.prepare('SELECT 1 FROM stop_times LIMIT 1').get();
+  const today    = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+  if (!hasTimes || !last || last < today) {
+    db.close();
+    fs.unlinkSync(TMP_PATH);
+    throw new Error(`Import rejeté (stop_times: ${hasTimes ? 'ok' : 'vide'}, fin de calendrier: ${last || 'aucune'})`);
+  }
+
   db.pragma('journal_mode = WAL');
   db.pragma('synchronous = NORMAL');
   db.pragma('locking_mode = NORMAL');
@@ -151,8 +202,11 @@ function importCSV(zipPath, fileName, db, inserter) {
   let count = 0, batch = [];
 
   return new Promise((resolve, reject) => {
+    const fail = err => reject(new Error(`${fileName} : ${err.message}`));
     fs.createReadStream(zipPath)
+      .on('error', fail)
       .pipe(unzipper.ParseOne(new RegExp(`^${fileName}$`, 'i')))
+      .on('error', fail)
       .pipe(csvParser())
       .on('data', row => {
         batch.push(row);
@@ -167,7 +221,7 @@ function importCSV(zipPath, fileName, db, inserter) {
         q(`    ${fileName}: ${count.toLocaleString()}`);
         resolve(count);
       })
-      .on('error', err => resolve(count));
+      .on('error', fail);
   });
 }
 

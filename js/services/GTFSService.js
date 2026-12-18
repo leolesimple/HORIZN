@@ -10,8 +10,12 @@ class GTFSService {
     this._db = null;
   }
 
-  /** Ouvre la connexion SQLite (lazy init). */
+  /** Ouvre la connexion SQLite (lazy init), rouverte si le fichier a été remplacé. */
   get db() {
+    // setupGTFS remplace la base par rename : l'inode change, l'ancienne connexion lirait l'ancien fichier
+    const ino = fs.statSync(DB_PATH, { throwIfNoEntry: false })?.ino;
+    if (this._db && ino && ino !== this._ino) this.close();
+
     if (!this._db) {
       if (!fs.existsSync(DB_PATH)) {
         throw new Error(`Base SQLite introuvable : ${DB_PATH}. Lancez d'abord : npm run setup-gtfs`);
@@ -20,6 +24,7 @@ class GTFSService {
       this._db = new Database(DB_PATH, { readonly: true });
       this._db.pragma('journal_mode = WAL');
       this._db.pragma('cache_size = -32000'); // 32 MB
+      this._ino = ino;
     }
     return this._db;
   }
@@ -32,6 +37,21 @@ class GTFSService {
     } catch {
       return false;
     }
+  }
+
+  /**
+   * Indique si au moins un service du calendrier circule à la date donnée.
+   * Faux quand la base est vide ou périmée.
+   * @param {Date} date - Défaut : aujourd'hui
+   */
+  hasService(date = new Date()) {
+    const dayCol  = _dayColumn(date);
+    const dateStr = _formatDate(date);
+    return !!this.db.prepare(`
+      SELECT 1 FROM calendar
+      WHERE ${dayCol} = 1 AND start_date <= ? AND end_date >= ?
+      LIMIT 1
+    `).get(dateStr, dateStr);
   }
 
   /**
