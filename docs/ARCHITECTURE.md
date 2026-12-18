@@ -26,7 +26,7 @@ HORIZN/
 │       ├── keys.js                 ← Gestionnaire de clés API
 │       └── migrateStops.js         ← Migration arrêts
 ├── json/
-│   └── arrets-stopPoint.json       ← Référentiel des arrêts (~18 Mo, .gitignoré)
+│   └── arrets-stopPoint.json       ← Référentiel des arrêts (~18 Mo, versionné, embarqué dans l'image)
 ├── data/
 │   ├── infostation.db              ← DB GTFS (2.7 GB)
 │   ├── api_keys.json               ← Clés API managées
