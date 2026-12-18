@@ -71,6 +71,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          lfs: true
 
       - name: Build image
         run: docker build --tag horizn-ci .
@@ -134,6 +136,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          lfs: true
 
       - name: Docker metadata
         id: meta
