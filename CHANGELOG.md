@@ -1,3 +1,10 @@
+## [2.3.1](https://github.com/[secure]/HORIZN/compare/v2.3.0...v2.3.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **ci:** récupère les fichiers lfs avant le build de l'image ([#31](https://github.com/[secure]/HORIZN/issues/31)) ([6a2db03](https://github.com/[secure]/HORIZN/commit/6a2db03d65dbdae96a74f0c369e8a20e5505dd0d))
+
 # [2.3.0](https://github.com/[secure]/HORIZN/compare/v2.2.3...v2.3.0) (2026-12-18)
 
 
