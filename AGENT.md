@@ -9,7 +9,8 @@ Moteur d'API REST pour InfoStation — fusion PRIM temps réel + GTFS Île-de-Fr
 
 ## Démarrage
 ```bash
-docker compose up -d        # Prod
+docker compose pull && docker compose up -d   # Prod (image GHCR)
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build   # Build local
 npm run dev                  # Dev (nodemon)
 ```
 

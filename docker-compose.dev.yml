@@ -1,0 +1,7 @@
+# Surcharge de développement : construit l'image depuis le Dockerfile local au lieu de
+# tirer celle de GHCR. À combiner avec le fichier de base :
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+services:
+  horizn:
+    build: .
+    image: horizn:dev

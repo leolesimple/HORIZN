@@ -36,7 +36,8 @@ HORIZN/
 ├── docs/
 │   └── ARCHITECTURE.md             ← Ce fichier
 ├── Dockerfile
-├── docker-compose.yml
+├── docker-compose.yml              ← Prod (image GHCR)
+├── docker-compose.dev.yml          ← Surcharge dev (build local)
 ├── .env.example
 ├── README.md
 ├── AGENT.md
@@ -322,7 +323,8 @@ SIGTERM → stop accept new connections → wait in-flight → close DB → exit
 ### Docker
 
 ```bash
-docker compose up -d horizn
+docker compose pull && docker compose up -d horizn   # prod, image GHCR
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build horizn   # build local
 ```
 
 - Image : `node:20-alpine`
