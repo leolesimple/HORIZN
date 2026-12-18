@@ -19,7 +19,8 @@ npm run migrate-stops             # recharge stops.txt (colonnes parent_station/
 npm run keys list | generate | revoke   # gestion des clés API (data/api_keys.json)
 npm run maintenance -- on|off|status --reason "texte"   # mode maintenance (data/maintenance.json)
 
-docker compose up -d --build      # build image + déploiement (prod)
+docker compose pull && docker compose up -d   # prod : image GHCR (tag fixé dans docker-compose.yml)
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build   # build local depuis le Dockerfile
 docker restart horizn
 docker exec horizn node js/scripts/setupGTFS.js   # refresh GTFS dans le conteneur
 ```
@@ -140,8 +141,11 @@ Le script importe `stops`, `routes`, `trips`, `stop_times`, `calendar`, `shapes`
 
 `docker-compose.yml` ne monte que `./json` (ro), `./data`, `./.env` (ro) — `./js/cache` n'est plus
 monté depuis le passage du cache à SQLite (le cache vit désormais sous `./data`, déjà monté).
-**Le code n'est pas monté** → toute modif de `js/` exige un `docker compose up -d --build` (ou un
-`docker cp` temporaire). `mem_limit: 4g` (relevé pour l'import GTFS). Réseau `heartbeat-net`
+**Le code n'est pas monté** → toute modif de `js/` exige une nouvelle image : en prod, release puis
+bump du tag dans `docker-compose.yml` et `docker compose pull && docker compose up -d` ; en local,
+`docker-compose.dev.yml` (build depuis le `Dockerfile`) ou un `docker cp` temporaire.
+`docker-compose.yml` référence `ghcr.io/leolesimple/horizn:<version>` (paquet privé : `docker login ghcr.io`
+sur le serveur avec un PAT `read:packages`). `mem_limit: 4g` (relevé pour l'import GTFS). Réseau `heartbeat-net`
 (externe). Graceful shutdown SIGTERM/SIGINT : arrêt des nouvelles connexions → fermeture DB GTFS →
 `exit` (timeout forcé 10 s).
 

@@ -1,6 +1,8 @@
 services:
   horizn:
-    build: .
+    # Image publiée par la CI (job « publish », sur tag v*). Tag exact : le déploiement reste
+    # explicite, à mettre à jour à la main après chaque release. Build local : docker-compose.dev.yml.
+    image: ghcr.io/leolesimple/horizn:2.2.3
     container_name: horizn
     mem_limit: 4g
     logging:

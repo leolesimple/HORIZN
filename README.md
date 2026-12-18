@@ -9,7 +9,8 @@ Moteur Node.js/Express qui fusionne **PRIM (SIRI)** et **GTFS statique** en une 
 ## 🔥 Quick Start
 
 ```bash
-docker compose up -d                # Lancement (port 3003, non publié sur l'hôte)
+docker compose pull && docker compose up -d   # Prod : image GHCR (port 3003, non publié sur l'hôte)
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build   # Build local
 npm run keys list                   # Gestion des clés API
 npm run setup-gtfs                  # Import GTFS (automatique dans l'image Docker)
 ```
