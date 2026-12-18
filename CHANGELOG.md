@@ -1,3 +1,10 @@
+## [2.2.3](https://github.com/[secure]/HORIZN/compare/v2.2.2...v2.2.3) (2026-12-18)
+
+
+### Bug Fixes
+
+* **gtfs:** planifie le réimport dans l'application et signale une base périmée ([#27](https://github.com/[secure]/HORIZN/issues/27)) ([1c02ba1](https://github.com/[secure]/HORIZN/commit/1c02ba1cab2e49a6ff52e35f3741e38d029760e1))
+
 ## [2.2.2](https://github.com/[secure]/HORIZN/compare/v2.2.1...v2.2.2) (2026-11-06)
 
 
