@@ -1,3 +1,10 @@
+# [2.3.0](https://github.com/[secure]/HORIZN/compare/v2.2.3...v2.3.0) (2026-12-18)
+
+
+### Features
+
+* **docker:** embarque arrets-stopPoint.json et rend l'image ghcr autonome ([#29](https://github.com/[secure]/HORIZN/issues/29)) ([6366aa7](https://github.com/[secure]/HORIZN/commit/6366aa7318f8f84f73686ddaf37dc41b062483f7))
+
 ## [2.2.3](https://github.com/[secure]/HORIZN/compare/v2.2.2...v2.2.3) (2026-12-18)
 
 
