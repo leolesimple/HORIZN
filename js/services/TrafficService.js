@@ -10,6 +10,35 @@ const TIMEOUT_MS     = 15000;
 const CACHE_TTL_SEC  = 90; // 1 minute 30
 const CACHE_KEY      = 'disruptions_bulk';
 
+const RAIL_LINE_IDS = {
+  RER: { A: 'C01742', B: 'C01743', C: 'C01727', D: 'C01728', E: 'C01729' },
+  TRAIN: {
+    H: 'C01737', J: 'C01739', K: 'C01738', L: 'C01740', N: 'C01736',
+    P: 'C01730', R: 'C01731', U: 'C01741', V: 'C02711',
+  },
+};
+
+/**
+ * Certaines perturbations (notamment celles produites par SVCO sur la ligne L)
+ * arrivent avec impactedSections vide. On rattache alors la ligne via le titre
+ * ("Ligne L : …", "RER A: …"), uniquement pour les lignes ferrées connues.
+ */
+function _inferLineId(d) {
+  const title = (d.title || '').trim();
+  const rer = /^RER\s*([A-E])\b/i.exec(title);
+  if (rer) return RAIL_LINE_IDS.RER[rer[1].toUpperCase()] || null;
+  const train = /^(?:ligne|train|transilien)\s+([A-Z])\s*[:\-]/i.exec(title);
+  if (train) return RAIL_LINE_IDS.TRAIN[train[1].toUpperCase()] || null;
+  return null;
+}
+
+function _lineIdsOf(d) {
+  const ids = (d.impactedSections || []).map(s => s.lineId || '').filter(Boolean);
+  if (ids.length > 0) return ids;
+  const inferred = _inferLineId(d);
+  return inferred ? [`line:IDFM:${inferred}`] : [];
+}
+
 /**
  * Récupère les perturbations trafic pour une ligne et/ou un arrêt.
  *
@@ -39,10 +68,7 @@ async function getLineTraffic(lineRef, stopId, opts = {}) {
   // Filtre par ligne
   if (lineRef) {
     const targetId = `line:IDFM:${lineRef}`;
-    matched = matched.filter(d => {
-      const sections = d.impactedSections || [];
-      return sections.some(s => (s.lineId || '') === targetId);
-    });
+    matched = matched.filter(d => _lineIdsOf(d).includes(targetId));
   }
 
   // Filtre par arrêt (gare/station)
