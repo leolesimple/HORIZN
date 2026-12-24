@@ -2,6 +2,7 @@
 
 const path = require('path');
 const fs   = require('fs');
+const { parisParts } = require('../utils/parisTime');
 
 const DB_PATH = process.env.DATABASE_PATH || path.join(__dirname, '..', '..', 'data', 'infostation.db');
 
@@ -25,6 +26,9 @@ class GTFSService {
       this._db.pragma('journal_mode = WAL');
       this._db.pragma('cache_size = -32000'); // 32 MB
       this._ino = ino;
+      this._hasCalendarDates = !!this._db.prepare(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'calendar_dates'"
+      ).get();
     }
     return this._db;
   }
@@ -79,13 +83,16 @@ class GTFSService {
    * @param {object} opts
    * @param {number} [opts.horizon=5]  - Fenêtre en heures (ex: 5 = H+5)
    * @param {number} [opts.limit=500]  - Garde-fou sur le nombre de résultats
+   * @param {string[]} [opts.stopIds]  - stop_id GTFS exacts, à la place de la zone déduite de stopId
    * @returns {Array}
    */
-  getScheduledDepartures(stopId, { horizon = 5, limit = 500 } = {}) {
+  getScheduledDepartures(stopId, { horizon = 5, limit = 500, stopIds = null } = {}) {
     const { dayCol, nowStr, todayStr } = _todayParams();
     const endStr = _horizonStr(horizon);
 
     const areaId = _resolveAreaId(stopId);
+    // Les exceptions de calendrier ne s'appliquent qu'avec stopIds : /next et /timetable restent inchangés
+    const active = stopIds ? this._activeServices(new Date()) : null;
 
     const rows = this.db.prepare(`
       SELECT
@@ -102,19 +109,27 @@ class GTFSService {
       FROM stop_times st
       JOIN trips t     ON st.trip_id   = t.trip_id
       JOIN routes r    ON t.route_id   = r.route_id
-      JOIN calendar c  ON t.service_id = c.service_id
+      ${active ? '' : 'JOIN calendar c  ON t.service_id = c.service_id'}
       WHERE st.stop_id IN (
-              SELECT stop_id FROM stops
-              WHERE parent_station = ? OR stop_id = ?
+              ${stopIds
+                ? 'SELECT value FROM json_each(?)'
+                : 'SELECT stop_id FROM stops WHERE parent_station = ? OR stop_id = ?'}
             )
         AND st.departure_time >= ?
         AND st.departure_time <= ?
-        AND c.${dayCol}       = 1
+        ${active
+          ? `AND t.service_id IN (${active.sql})`
+          : `AND c.${dayCol}       = 1
         AND c.start_date      <= ?
-        AND c.end_date        >= ?
+        AND c.end_date        >= ?`}
       ORDER BY st.departure_time
       LIMIT ?
-    `).all(areaId, areaId, nowStr, endStr, todayStr, todayStr, limit);
+    `).all(
+      ...(stopIds ? [JSON.stringify(stopIds)] : [areaId, areaId]),
+      nowStr, endStr,
+      ...(active ? active.params : [todayStr, todayStr]),
+      limit,
+    );
 
     return rows.map(r => ({
       tripId:        r.trip_id,
@@ -128,6 +143,104 @@ class GTFSService {
       routeColor:    r.route_color,
       source:        'scheduled',
     }));
+  }
+
+  /**
+   * Services circulant à une date, exceptions comprises. Sans la table (base importée
+   * avant son ajout), seul le calendrier hebdomadaire est appliqué.
+   * @param {Date} date
+   * @returns {{ sql: string, params: string[] }}
+   */
+  _activeServices(date) {
+    void this.db;
+    const dayCol  = _dayColumn(date);
+    const dateStr = _formatDate(date);
+    const regular = `SELECT service_id FROM calendar WHERE ${dayCol} = 1 AND start_date <= ? AND end_date >= ?`;
+    if (!this._hasCalendarDates) return { sql: regular, params: [dateStr, dateStr] };
+    return {
+      sql: `${regular}
+        AND service_id NOT IN (SELECT service_id FROM calendar_dates WHERE date = ? AND exception_type = 2)
+        UNION SELECT service_id FROM calendar_dates WHERE date = ? AND exception_type = 1`,
+      params: [dateStr, dateStr, dateStr, dateStr],
+    };
+  }
+
+  /**
+   * Courses directes d'un jour de service : un arrêt de `fromIds` puis un arrêt de `toIds`.
+   * Les heures dépassent 24:00:00 après minuit.
+   * @param {string[]} fromIds - stop_id GTFS
+   * @param {string[]} toIds   - stop_id GTFS
+   * @param {Date}     date    - Un instant du jour de service
+   */
+  getDirectTrips(fromIds, toIds, date) {
+    const active = this._activeServices(date);
+    return this.db.prepare(`
+      SELECT
+        a.trip_id        AS tripId,
+        t.route_id       AS routeId,
+        t.trip_headsign  AS headsign,
+        r.route_color    AS routeColor,
+        a.departure_time AS departure,
+        b.arrival_time   AS arrival,
+        a.stop_sequence  AS fromSequence,
+        b.stop_sequence  AS toSequence
+      FROM json_each(?) ids
+      CROSS JOIN stop_times a ON a.stop_id = ids.value
+      CROSS JOIN trips t      ON t.trip_id = a.trip_id
+      CROSS JOIN stop_times b ON b.trip_id = a.trip_id AND b.stop_sequence > a.stop_sequence
+      JOIN routes r           ON r.route_id = t.route_id
+      WHERE b.stop_id IN (SELECT value FROM json_each(?))
+        AND t.service_id IN (${active.sql})
+        AND a.departure_time IS NOT NULL
+        AND b.arrival_time IS NOT NULL
+    `).all(JSON.stringify(fromIds), JSON.stringify(toIds), ...active.params);
+  }
+
+  /** Première et dernière date couvertes par le calendrier (YYYYMMDD), ou null si la base est vide. */
+  getCalendarRange() {
+    const db = this.db;
+    const added = this._hasCalendarDates
+      ? 'UNION ALL SELECT date, date FROM calendar_dates WHERE exception_type = 1'
+      : '';
+    const range = db.prepare(`
+      SELECT MIN(start_date) AS first, MAX(end_date) AS last
+      FROM (SELECT start_date, end_date FROM calendar ${added})
+    `).get();
+    return range.first ? range : null;
+  }
+
+  /** Toutes les lignes (id, nom court, type, couleur). */
+  getRoutes() {
+    return this.db.prepare('SELECT route_id, route_short_name, route_type, route_color FROM routes').all();
+  }
+
+  /**
+   * Identifiants des lignes desservant au moins un des arrêts donnés.
+   * @param {string[]} stopIds - stop_id GTFS
+   */
+  getRouteIdsAt(stopIds) {
+    return this.db.prepare(`
+      SELECT DISTINCT t.route_id
+      FROM json_each(?) ids
+      CROSS JOIN stop_times st ON st.stop_id = ids.value
+      JOIN trips t ON t.trip_id = st.trip_id
+    `).all(JSON.stringify(stopIds)).map(r => r.route_id);
+  }
+
+  /**
+   * Dernier arrêt de chaque course.
+   * @param {string[]} tripIds
+   * @returns {Map<string, { stopId: string, name: string|null }>}
+   */
+  getTermini(tripIds) {
+    const rows = this.db.prepare(`
+      SELECT st.trip_id, st.stop_id, s.stop_name, MAX(st.stop_sequence)
+      FROM json_each(?) ids
+      CROSS JOIN stop_times st ON st.trip_id = ids.value
+      LEFT JOIN stops s ON s.stop_id = st.stop_id
+      GROUP BY st.trip_id
+    `).all(JSON.stringify(tripIds));
+    return new Map(rows.map(r => [r.trip_id, { stopId: r.stop_id, name: r.stop_name }]));
   }
 
   /**
@@ -220,9 +333,10 @@ class GTFSService {
 function _todayParams() {
   const now    = new Date();
   const dayCol = _dayColumn(now);
-  const h      = String(now.getHours()).padStart(2, '0');
-  const m      = String(now.getMinutes()).padStart(2, '0');
-  const s      = String(now.getSeconds()).padStart(2, '0');
+  const paris  = parisParts(now);
+  const h      = String(paris.hour).padStart(2, '0');
+  const m      = String(paris.minute).padStart(2, '0');
+  const s      = String(paris.second).padStart(2, '0');
   return {
     dayCol,
     nowStr:   `${h}:${m}:${s}`,
@@ -242,8 +356,8 @@ function _resolveAreaId(stopId) {
 
 /** Calcule l'heure de fin GTFS (peut dépasser 24:00:00 pour services nuit). */
 function _horizonStr(horizonHours) {
-  const now          = new Date();
-  const totalSec     = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+  const now          = parisParts();
+  const totalSec     = now.hour * 3600 + now.minute * 60 + now.second;
   const horizonSec   = totalSec + horizonHours * 3600;
   const h            = Math.floor(horizonSec / 3600);
   const m            = Math.floor((horizonSec % 3600) / 60);
@@ -253,14 +367,12 @@ function _horizonStr(horizonHours) {
 
 function _dayColumn(date) {
   const days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-  return days[date.getDay()];
+  return days[parisParts(date).weekday];
 }
 
 function _formatDate(date) {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}${m}${d}`;
+  const { year, month, day } = parisParts(date);
+  return `${year}${String(month).padStart(2, '0')}${String(day).padStart(2, '0')}`;
 }
 
 module.exports = new GTFSService();

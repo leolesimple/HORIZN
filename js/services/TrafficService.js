@@ -79,11 +79,47 @@ async function _fetchAllDisruptions() {
     timeout: TIMEOUT_MS,
   });
 
-  const disruptions = resp.data?.disruptions || [];
+  // PRIM rattache les perturbations aux lignes dans `lines`, à côté de `disruptions` ;
+  // impactedSections n'est renseigné que pour une minorité d'entre elles.
+  const lineIds = _lineIdsByDisruption(resp.data?.lines || []);
+  const disruptions = (resp.data?.disruptions || [])
+    .map(d => ({ ...d, lineIds: [...(lineIds.get(d.id) || [])] }));
 
   cacheService.set(CACHE_KEY, disruptions);
 
   return disruptions;
+}
+
+/** Map<id de perturbation, Set<"line:IDFM:Cxxxxx">> */
+function _lineIdsByDisruption(lines) {
+  const byId = new Map();
+  for (const line of lines) {
+    for (const object of line.impactedObjects || []) {
+      for (const id of object.disruptionIds || []) {
+        if (!byId.has(id)) byId.set(id, new Set());
+        byId.get(id).add(line.id);
+      }
+    }
+  }
+  return byId;
+}
+
+/**
+ * Toutes les perturbations avec leurs lignes (`lineIds`), ou null si la source est indisponible.
+ * @returns {Promise<Array|null>}
+ */
+async function getDisruptions() {
+  let raw = cacheService.get(CACHE_KEY, CACHE_TTL_SEC);
+  if (!raw) {
+    try {
+      raw = await _fetchAllDisruptions();
+      status.reportSourceOk('traffic');
+    } catch (err) {
+      status.reportSourceDown('traffic', err);
+      return null;
+    }
+  }
+  return _normalize(raw).map((d, i) => ({ ...d, lineIds: raw[i].lineIds || [] }));
 }
 
 /**
@@ -146,4 +182,4 @@ function _stripHtml(html) {
     .trim();
 }
 
-module.exports = { getLineTraffic };
+module.exports = { getLineTraffic, getDisruptions };

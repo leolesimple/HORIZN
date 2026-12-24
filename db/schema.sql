@@ -44,6 +44,13 @@ CREATE TABLE IF NOT EXISTS calendar (
   end_date    TEXT
 );
 
+-- Exceptions au calendrier hebdomadaire : 1 = service ajouté, 2 = service supprimé
+CREATE TABLE IF NOT EXISTS calendar_dates (
+  service_id     TEXT NOT NULL,
+  date           TEXT NOT NULL,
+  exception_type INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS shapes (
   shape_id         TEXT,
   shape_pt_lat     REAL,
@@ -52,3 +59,4 @@ CREATE TABLE IF NOT EXISTS shapes (
 );
 
 CREATE INDEX IF NOT EXISTS idx_shapes_id ON shapes(shape_id);
+CREATE INDEX IF NOT EXISTS idx_calendar_dates_date ON calendar_dates(date, exception_type, service_id);

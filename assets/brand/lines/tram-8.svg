@@ -1,0 +1,40 @@
+<!--
+  - Copyright (c) 2025 Léo Lesimple.
+  -  Tous droits réservés.
+  -
+  -  Ce code source est la propriété exclusive de Léo Lesimple.
+  -  Toute reproduction, distribution, modification ou utilisation de ce code,
+  -  en tout ou en partie, sans autorisation écrite préalable est strictement interdite.
+  -
+  -  Créé le : 6/11/25, 11:56 AM.
+  -->
+
+<svg width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M11.6267 128C5.22667 128 0 122.776 0 116.378V11.6218C0 5.22449 5.22667 0 11.6267 0H116.373C122.773 0 128 5.22449 128 11.6218V116.325C128 122.722 122.773 127.947 116.373 127.947H11.6267V128Z" fill="white" style="fill:white;fill-opacity:1;"/>
+<g clip-path="url(#clip0_628_445)">
+<path d="M48.8674 50.1023V86.8723H38.9595V50.1023H25.1768V42.0355H62.6465V50.1023H48.8674Z" fill="black" style="fill:black;fill-opacity:1;"/>
+<mask id="mask0_628_445" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="6" y="6" width="117" height="117">
+<path d="M122.39 6H6V122.39H122.39V6Z" fill="white" style="fill:white;fill-opacity:1;"/>
+</mask>
+<g mask="url(#mask0_628_445)">
+<path d="M87.2123 88.0786C77.2424 88.0786 71.5884 82.1076 71.5884 75.3129C71.5884 69.3456 74.9529 65.598 79.2729 63.3742C75.3976 60.961 72.9848 57.9139 72.9848 53.277C72.9848 45.8442 79.7175 40.7006 87.402 40.7006C95.2758 40.7006 101.819 44.5754 101.819 52.2599C101.819 56.4518 99.6606 60.0097 95.4687 62.5468C99.5953 64.5152 103.215 68.3281 103.215 74.2334C103.215 82.7457 96.4201 88.0786 87.2123 88.0786ZM86.4506 66.4878C83.5271 67.6284 80.6073 70.8036 80.6073 74.2958C80.6073 77.9814 83.0204 81.4728 87.34 81.4728C91.5939 81.4728 93.9454 78.4877 93.9454 74.9335C93.9454 70.8693 90.2598 68.3905 86.4506 66.4878ZM87.5297 47.1787C84.0375 47.1787 81.8137 49.3405 81.8137 52.4496C81.8137 56.1352 85.4956 58.4206 88.3534 59.6274C90.7049 58.5483 93.2453 55.6248 93.2453 52.8327C93.2449 49.7195 91.2112 47.1787 87.5297 47.1787Z" fill="black" style="fill:black;fill-opacity:1;"/>
+</g>
+<mask id="mask1_628_445" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="6" y="6" width="117" height="117">
+<path d="M122.39 6H6V122.39H122.39V6Z" fill="white" style="fill:white;fill-opacity:1;"/>
+</mask>
+<g mask="url(#mask1_628_445)">
+<path d="M116.572 23.4581H11.8195C8.6057 23.4581 6 20.8519 6 17.6386V11.8182C6 8.60484 8.6057 5.99915 11.8195 5.99915H116.572C119.786 5.99915 122.392 8.60484 122.392 11.8186V17.6386C122.392 20.8519 119.786 23.4581 116.572 23.4581Z" fill="#9E9640" style="fill:#9E9640;fill:color(display-p3 0.6196 0.5882 0.2510);fill-opacity:1;"/>
+</g>
+<mask id="mask2_628_445" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="6" y="6" width="117" height="117">
+<path d="M122.39 6H6V122.39H122.39V6Z" fill="white" style="fill:white;fill-opacity:1;"/>
+</mask>
+<g mask="url(#mask2_628_445)">
+<path d="M122.392 116.571V110.752C122.392 107.538 119.786 104.932 116.572 104.932H11.8195C8.6057 104.932 6 107.538 6 110.752V116.571C6 119.786 8.6057 122.391 11.8195 122.391H116.572C119.786 122.391 122.392 119.786 122.392 116.571Z" fill="#9E9640" style="fill:#9E9640;fill:color(display-p3 0.6196 0.5882 0.2510);fill-opacity:1;"/>
+</g>
+</g>
+<defs>
+<clipPath id="clip0_628_445">
+<rect width="116.39" height="116.39" fill="white" style="fill:white;fill-opacity:1;" transform="translate(6 6)"/>
+</clipPath>
+</defs>
+</svg>

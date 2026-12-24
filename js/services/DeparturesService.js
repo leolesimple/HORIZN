@@ -5,6 +5,7 @@ const gtfs    = require('./GTFSService');
 const cache   = require('./CacheService');
 const status  = require('./SystemStatusService');
 const { DEPARTURE_STATUS } = require('../constants');
+const { gtfsTimeToDate } = require('../utils/parisTime');
 
 const API_KEY  = process.env.PRIM_API_KEY;
 const PRIM_URL = 'https://prim.iledefrance-mobilites.fr/marketplace/stop-monitoring';
@@ -191,7 +192,7 @@ function _mergeAndNormalize(primVisits, gtfsRows, primOk, gtfsOk) {
 
   // Compléter avec GTFS non couvert par PRIM
   for (const row of gtfsRows) {
-    const depTime = _gtfsTimeToDate(row.departure);
+    const depTime = gtfsTimeToDate(row.departure);
     if (!depTime) {
       result.push(_normalizeGTFS(row));
       continue;
@@ -212,24 +213,12 @@ function _mergeAndNormalize(primVisits, gtfsRows, primOk, gtfsOk) {
   return result;
 }
 
-/** Convertit "HH:MM:SS" (GTFS) en objet Date du jour. */
-function _gtfsTimeToDate(timeStr) {
-  if (!timeStr) return null;
-  const [h, m, s] = timeStr.split(':').map(Number);
-  const d = new Date();
-  d.setHours(h % 24, m, s || 0, 0);
-  return d;
-}
-
 /** Retourne un timestamp pour tri. Accepte ISO string ou "HH:MM:SS". */
 function _parseTime(val) {
   if (!val) return Infinity;
   if (val.includes('T') || val.includes('-')) return new Date(val).getTime();
   // Format GTFS HH:MM:SS
-  const [h, m, s] = val.split(':').map(Number);
-  const d = new Date();
-  d.setHours(h % 24, m, s || 0, 0);
-  return d.getTime();
+  return gtfsTimeToDate(val).getTime();
 }
 
 module.exports = new DeparturesService();
