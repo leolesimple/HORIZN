@@ -1,11 +1,12 @@
-import type { McpServer } from '@modelcontextprotocol/server';
+import type { CallToolResult, McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { gtfsTimeToDate, parisParts, parisWallToDate, toParisIso } from '../../js/utils/parisTime.js';
-import { lineCode, lineLabel, type Line, type LineIndex } from './lines.ts';
+import { askWhichStop, findStop } from './find-stop.ts';
+import { MODES, lineCode, lineLabel, type Line, type LineIndex, type Mode } from './lines.ts';
 import { renderTimetable } from './pdf.ts';
 import type { McpDeps, TripRow } from './server.ts';
 import {
-  MISSION_CODE, READ_ONLY, failure, lineInput, loadLines, stopIdInput, success,
+  MISSION_CODE, READ_ONLY, failure, lineInput, loadLines, success,
 } from './shared.ts';
 import type { Stop } from './stops.ts';
 import { normalize } from './text.ts';
@@ -51,9 +52,12 @@ interface Query {
 
 const clock = z.string().trim().regex(/^([01]?\d|2[0-7]):[0-5]\d$/, 'Heure HH:MM attendue');
 
+const stopInput = z.string().trim().min(2).max(100);
+
 const inputShape = {
-  from: stopIdInput.describe('Arrêt de départ : identifiant renvoyé par search_stop ou nearby_stops'),
-  to: stopIdInput.describe("Arrêt d'arrivée, du même mode que le départ"),
+  from: stopInput.describe('Arrêt de départ : nom ou identifiant'),
+  to: stopInput.describe("Arrêt d'arrivée : nom ou identifiant"),
+  mode: z.enum(MODES).optional().describe('Pour un nom porté par plusieurs modes ; par défaut le train, puis le métro'),
   date: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date YYYY-MM-DD attendue').optional().describe("Défaut : aujourd'hui"),
   line: lineInput.optional().describe('Nom ou identifiant : "L", "RER A", "métro 14"'),
   after: clock.optional().describe('Départ à partir de HH:MM. Avant 03:00 = après minuit, en fin de journée'),
@@ -67,8 +71,10 @@ export function registerTimetable(server: McpServer, deps: McpDeps): void {
       + 'Texte compact, à mettre en forme : couleur et identifiant de chaque ligne, puis départs-arrivées.',
     inputSchema: z.object(inputShape),
     annotations: { ...READ_ONLY, openWorldHint: false },
-  }, async query => {
-    const result = buildTimetable(deps, query);
+  }, async input => {
+    const located = locate(deps, input);
+    if ('reply' in located) return located.reply;
+    const result = buildTimetable(deps, located.query);
     if (typeof result === 'string') return failure(result);
     return success(result.trips.length ? renderText(result) : noTrip(result));
   });
@@ -84,8 +90,10 @@ export function registerTimetable(server: McpServer, deps: McpDeps): void {
       idempotentHint: !deps.saveDocument,
       openWorldHint: true,
     },
-  }, async query => {
-    const result = buildTimetable(deps, query);
+  }, async input => {
+    const located = locate(deps, input);
+    if ('reply' in located) return located.reply;
+    const result = buildTimetable(deps, located.query);
     if (typeof result === 'string') return failure(result);
     if (!result.trips.length) return failure(noTrip(result));
 
@@ -144,7 +152,28 @@ export function renderText({ from, to, date, after, before, trips }: Timetable):
   ].join('\n');
 }
 
-/** Trajets directs de la journée, ou un message d'erreur. */
+/** Remplace les noms d'arrêts par leurs identifiants, dans un même mode ; sinon, la réponse à renvoyer. */
+function locate(deps: McpDeps, query: Query & { mode?: Mode | undefined }): { query: Query } | { reply: CallToolResult } {
+  const lines = loadLines(deps);
+  const find = (input: string, mode = query.mode) => findStop(deps, lines, input, { line: query.line, mode, position: null });
+  let from = find(query.from);
+  let to = find(query.to, query.mode ?? from.stop?.mode ?? undefined);
+  if (from.stop && !to.stop && !to.tied.length && !query.mode) {
+    // « Nation » → « Bastille » : le départ existe en train, l'arrivée seulement en métro
+    to = find(query.to);
+    if (to.stop?.mode) {
+      const sameMode = find(query.from, to.stop.mode);
+      if (sameMode.stop) from = sameMode;
+    }
+  }
+  for (const [input, { stop, tied }] of [[query.from, from], [query.to, to]] as const) {
+    if (tied.length) return { reply: success(askWhichStop(deps, lines, input, tied, "Demander lequel à l'utilisateur, puis rappeler avec son identifiant.")) };
+    if (!stop) return { reply: failure(`Arrêt « ${input} » inconnu. Essayer un nom plus court ou search_stop.`) };
+  }
+  return { query: { ...query, from: from.stop!.id, to: to.stop!.id } };
+}
+
+/** Trajets directs de la journée, ou un message d'erreur. `from` et `to` sont des identifiants. */
 export function buildTimetable(deps: McpDeps, query: Query): Timetable | string {
   const from = deps.stops.get(query.from);
   const to = deps.stops.get(query.to);

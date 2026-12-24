@@ -1,7 +1,7 @@
 ---
 name: ecran-departs
 description: >-
-  Affiche les prochains départs d'un arrêt d'Île-de-France en écran de gare : retards, voies, perturbations. À utiliser pour « prochains trains à Rueil », « écran de départs », « quand passe mon bus ».
+  Écran des prochains départs en Île-de-France. À utiliser pour toute demande de prochains trains, RER, métros, trams ou bus à un arrêt : « prochains trains à Versailles ? », « quand passe mon bus ».
 ---
 
 # Écran de départs
@@ -32,6 +32,7 @@ Règles :
 - Logo de ligne : le SVG fourni, inséré tel quel et défini une seule fois s'il se répète. Ne jamais le redessiner. Bus ou logo absent : pastille à la couleur fournie, texte noir ou blanc selon le contraste. Couleur absente : gris neutre, ne pas en inventer une.
 - `heure` est l'heure attendue, retard déjà compris : ne pas ajouter `retard min` une seconde fois.
 - Passage supprimé : le laisser à sa place, heure barrée, mention « supprimé ». L'état ne repose jamais sur la couleur seule.
+- État « théorique » : horaire prévu, non suivi en temps réel. Le marquer discrètement.
 - Voie absente : laisser vide, ne pas la deviner.
 - Style sobre : pas de halo, pas d'ombre, pas d'animation, sauf demande.
 - Un widget est une photo à l'heure du relevé : ne pas simuler de compte à rebours ni d'actualisation.

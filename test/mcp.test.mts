@@ -147,6 +147,22 @@ describe('next_departures', () => {
     expect(scheduleCalls[0]).toEqual(expect.arrayContaining(['IDFM:2', 'IDFM:3']));
   });
 
+  it('complète un temps réel trop court après le dernier train suivi de chaque ligne', async () => {
+    const row = { routeId: 'IDFM:C01742', line: 'A', destination: 'NELY', tripId: 'boissy' };
+    // Train suivi : prévu 15:05, attendu 15:07. La fiche le donne à 15:06 : même train
+    const { call } = await connect({ realtime: [live()], scheduled: [
+      { ...row, departure: '15:02:00' }, { ...row, departure: '15:06:00' }, { ...row, departure: '15:20:00' },
+      { ...row, routeId: 'IDFM:C01371', line: '1', departure: '15:03:00' },
+    ] });
+    const { lines } = await call('next_departures', { stop: '100' });
+    expect(lines[0]).toContain('temps réel puis horaires théoriques');
+    const shown = lines.filter(l => /^[A1]\|/.test(l));
+    expect(shown.map(l => l.match(/\d\d:\d\d/)![0])).toEqual(['15:03', '15:07', '15:20']);
+    expect(shown.map(l => l.endsWith('théorique'))).toEqual([true, false, true]);
+    const full = await call('next_departures', { stop: '100', limit: 1 });
+    expect(full.text).not.toContain('théorique');
+  });
+
   it('traduit le code mission et écarte les trains qui terminent ici', async () => {
     const row = { routeId: 'IDFM:C01742', line: 'A', departure: '15:10:00' };
     const { call } = await connect({ realtime: null, scheduled: [

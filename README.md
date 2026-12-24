@@ -230,10 +230,10 @@ en attendant OAuth. Le quota est partagé avec `/next`.
 | Outil | Entrées | Sortie |
 |-------|---------|--------|
 | `search_stop` | `query`, `limit?`, `mode?` | Arrêts et leurs lignes (recherche locale, sans appel PRIM) |
-| `next_departures` | `stop` (nom ou identifiant), `line?`, `mode?`, `direction?`, `lat?`+`lon?`, `icons?`, `limit?` | Passages temps réel, ou « horaires théoriques », et perturbations des lignes de l'arrêt |
+| `next_departures` | `stop` (nom ou identifiant), `line?`, `mode?`, `direction?`, `lat?`+`lon?`, `icons?`, `limit?` | Passages temps réel, complétés par les horaires théoriques, et perturbations des lignes de l'arrêt |
 | `line_status` | `line?`, `mode?` | Perturbations en cours : messages complets avec `line`, titres seulement sinon |
 | `train_info` | `train`, `line` | Un train arrêt par arrêt : heures prévues, attendues et réelles, voies, prochain arrêt |
-| `timetable` | `from`, `to`, `date?`, `line?`, `after?`, `before?` | Horaires théoriques d'une journée, trajets directs, avec la couleur des lignes |
+| `timetable` | `from`, `to` (noms ou identifiants), `mode?`, `date?`, `line?`, `after?`, `before?` | Horaires théoriques d'une journée, trajets directs, avec la couleur des lignes |
 | `timetable_pdf` | comme `timetable` | La même fiche en PDF (document non officiel) |
 | `line_icon` | `lines` | Logo SVG d'une ou plusieurs lignes |
 | `nearby_stops` | `address` ou `lat`+`lon`, `mode?`, `radius?`, `limit?` | Arrêts proches, lignes et distance à vol d'oiseau |

@@ -2,6 +2,7 @@ import { McpServer, type ServerExtension } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { gtfsTimeToDate, parisWallToDate, toParisIso } from '../../js/utils/parisTime.js';
 import type { LineIcon } from '../line-icons/service.ts';
+import { askWhichStop, describeStop, findStop, stopTable } from './find-stop.ts';
 import { registerLineIcon, renderIcons } from './icons.ts';
 import type { LineIndex } from './lines.ts';
 import { MODES, lineCode, lineLabel, type Line, type Mode, type RouteRow } from './lines.ts';
@@ -19,14 +20,13 @@ const MAX_STOPS = 20;
 const MAX_DEPARTURES = 30;
 const MAX_DISRUPTIONS = 30;
 const MAX_STOP_DISRUPTIONS = 5;
-const MAX_OTHER_STOPS = 3;
-const MAX_TIED_STOPS = 10;
-const MAX_MATCHES = 50;
 const SCHEDULE_HORIZON_HOURS = 3;
 const MAX_SCHEDULE_ROWS = 2000;
 const MAX_MESSAGE_LENGTH = 600;
 const MAX_TITLE_LENGTH = 120;
 const JUST_LEFT_MS = 60_000;
+/** Écart toléré entre l'heure prévue du temps réel et celle de la fiche pour un même train. */
+const SAME_TRAIN_MS = 2 * 60_000;
 
 /** Passage normalisé par DeparturesService. `times.st` = heure attendue, `times.rt` = heure prévue. */
 export interface RealtimeDeparture {
@@ -122,7 +122,7 @@ interface Departure {
 
 const INSTRUCTIONS = [
   "Transports en commun d'Île-de-France : arrêts, prochains passages et perturbations.",
-  'next_departures accepte un nom d’arrêt et joint les perturbations : un seul appel suffit. timetable attend des identifiants (search_stop).',
+  'next_departures accepte un nom d’arrêt et joint les perturbations : un seul appel suffit. timetable accepte aussi des noms.',
   "Une grande gare a un identifiant par mode (train, métro, tram, bus).",
   'Heures de Paris. Si la réponse indique « horaires théoriques », le préciser.',
   'Depuis une adresse : nearby_stops, puis next_departures. Détail d’un train : train_info avec son numéro.',
@@ -140,7 +140,7 @@ export function createMcpServer(deps: McpDeps): McpServer {
 
   server.registerTool('search_stop', {
     title: 'Rechercher un arrêt',
-    description: "Recherche un arrêt, une station ou une gare d'Île-de-France par nom. Renvoie l'identifiant attendu par timetable. Inutile avant next_departures.",
+    description: "Recherche un arrêt, une station ou une gare d'Île-de-France par nom. Inutile avant next_departures et timetable, qui acceptent un nom.",
     inputSchema: z.object({
       query: z.string().trim().min(2).max(100).describe('Nom, avec la commune si besoin : "Nation", "Mairie Montreuil"'),
       limit: z.number().int().min(1).default(5).describe(`Nombre de résultats, plafonné à ${MAX_STOPS}`),
@@ -158,7 +158,7 @@ export function createMcpServer(deps: McpDeps): McpServer {
   server.registerTool('next_departures', {
     title: 'Prochains passages',
     description: 'Prochains passages à un arrêt et perturbations en cours de ses lignes, en un seul appel. '
-      + 'Temps réel, ou horaires théoriques si le temps réel est indisponible.',
+      + 'Temps réel, complété par les horaires théoriques (état « théorique ») s\'il est trop court.',
     inputSchema: z.object({
       stop: z.string().trim().min(2).max(100).describe('Nom ou identifiant. Nom vague ("Nanterre") : donner la gare habituelle de l\'utilisateur si elle est connue'),
       line: lineInput.optional().describe('Nom ou identifiant : "A", "RER C", "métro 14", "C01742"'),
@@ -177,9 +177,8 @@ export function createMcpServer(deps: McpDeps): McpServer {
     const position = lat !== undefined && lon !== undefined ? { lat, lon } : null;
     const { stop, others, tied, distance } = findStop(deps, lines, input, { line, mode, position });
     if (tied.length) {
-      return success(`« ${input} » désigne plusieurs arrêts${tied.length > MAX_TIED_STOPS ? `, dont ${MAX_TIED_STOPS} listés` : ''}. `
-        + "Rappeler avec l'identifiant de l'arrêt habituel de l'utilisateur, sinon avec sa position (lat, lon), sinon lui demander lequel.\n"
-        + stopTable(deps, lines, tied.slice(0, MAX_TIED_STOPS)));
+      return success(askWhichStop(deps, lines, input, tied,
+        "Rappeler avec l'identifiant de l'arrêt habituel de l'utilisateur, sinon avec sa position (lat, lon), sinon lui demander lequel."));
     }
     if (!stop) return failure(`Arrêt « ${input} » inconnu. Essayer un nom plus court ou search_stop.`);
 
@@ -205,12 +204,18 @@ export function createMcpServer(deps: McpDeps): McpServer {
     let scheduled: Departure[] | null | undefined;
     const pick = (keep: (d: Departure) => boolean): { departures: Departure[]; realtime: boolean } => {
       const departures = tracked.filter(keep);
-      if (departures.length) return { departures, realtime: true };
+      if (departures.length >= wantedCount) return { departures, realtime: true };
       if (scheduled === undefined) scheduled = scheduledDepartures(deps, lines, stop.id, now);
       const usable = (scheduled ?? []).filter(d => coming(d) && keep(d));
-      return { departures: usable, realtime: live.sources.realtime && !usable.length };
+      if (!departures.length) return { departures: usable, realtime: live.sources.realtime && !usable.length };
+      // Le temps réel s'arrête tôt : la suite vient de la fiche, après le dernier train suivi de chaque ligne
+      const last = new Map<string | undefined, number>();
+      for (const d of departures) last.set(d.line?.id, Math.max(last.get(d.line?.id) ?? 0, plannedTimeOf(d)));
+      const later = usable.filter(d => plannedTimeOf(d) > (last.get(d.line?.id) ?? 0) + SAME_TRAIN_MS);
+      return { departures: [...departures, ...later.map(d => ({ ...d, status: 'théorique' }))], realtime: true };
     };
 
+    const wantedCount = Math.min(limit, MAX_DEPARTURES);
     let result = pick(d => !direction || includesText(d.destination, direction));
     let note = '';
     if (direction && !result.departures.length) {
@@ -222,8 +227,8 @@ export function createMcpServer(deps: McpDeps): McpServer {
       return failure('Temps réel et horaires théoriques indisponibles. Réessayer plus tard.');
     }
 
-    const departures = result.departures.sort((a, b) => timeOf(a) - timeOf(b)).slice(0, Math.min(limit, MAX_DEPARTURES));
-    const kind = result.realtime ? 'temps réel' : 'horaires théoriques';
+    const departures = result.departures.sort((a, b) => timeOf(a) - timeOf(b)).slice(0, wantedCount);
+    const kind = result.realtime ? `temps réel${departures.some(d => d.status === 'théorique') ? ' puis horaires théoriques' : ''}` : 'horaires théoriques';
     // Toutes les lignes de l'arrêt : une ligne interrompue n'a justement aucun passage à montrer
     const served = wanted ?? new Set([...linesAt(deps, lines, stop.id), ...departures.map(d => d.line)].map(l => l?.id));
     return success([
@@ -285,56 +290,6 @@ export function createMcpServer(deps: McpDeps): McpServer {
   return server;
 }
 
-// ---------- Arrêts ----------
-
-interface FoundStop {
-  stop: Stop | null;
-  /** Autres arrêts à citer : homonymes d'un autre mode, ou écartés car plus loin. */
-  others: Stop[];
-  /** Arrêts entre lesquels rien ne permet de choisir ; `stop` est alors null. */
-  tied: Stop[];
-  /** Distance à la position fournie, si c'est elle qui a départagé. */
-  distance?: number;
-}
-
-/**
- * Arrêt désigné par son identifiant ou son nom. À pertinence et mode égaux (« Nanterre »), la ligne demandée
- * puis la position départagent ; sinon le choix revient au client, qui connaît l'utilisateur.
- */
-function findStop(deps: McpDeps, lines: LineIndex | null, input: string, { line, mode, position }: {
-  line?: string | undefined;
-  mode?: Mode | undefined;
-  position: { lat: number; lon: number } | null;
-}): FoundStop {
-  if (/^\d+$/.test(input)) return { stop: deps.stops.get(input), others: [], tied: [] };
-  const found = deps.stops.match(input, MAX_MATCHES, mode);
-  const served = line && lines ? found.filter(({ stop }) => {
-    const wanted = new Set(lines.resolve(line, { prefer: stop.mode }).map(l => l.id));
-    return linesAt(deps, lines, stop.id).some(l => wanted.has(l.id));
-  }) : [];
-  const candidates = served.length ? served : found;
-  const best = candidates[0];
-  if (!best) return { stop: null, others: [], tied: [] };
-
-  const tied = candidates.filter(c => c.score === best.score && c.stop.mode === best.stop.mode).map(c => c.stop);
-  if (tied.length > 1) {
-    if (!position) return { stop: null, others: [], tied };
-    const [nearest, ...farther] = tied
-      .map(stop => ({ stop, distance: deps.stops.distance(stop.id, position.lat, position.lon) }))
-      .sort((a, b) => a.distance - b.distance);
-    if (nearest!.distance === Infinity) return { stop: null, others: [], tied };
-    return { stop: nearest!.stop, others: farther.slice(0, MAX_OTHER_STOPS).map(f => f.stop), tied: [], distance: Math.round(nearest!.distance) };
-  }
-  // Pour une gare, les arrêts de bus voisins ne sont que du bruit : mode permet de les demander
-  const others = candidates.slice(1).map(c => c.stop).filter(s => best.stop.mode === 'bus' || s.mode !== 'bus');
-  return { stop: best.stop, others: others.slice(0, MAX_OTHER_STOPS), tied: [] };
-}
-
-function stopTable(deps: McpDeps, lines: LineIndex | null, stops: Stop[]): string {
-  return table(['id', 'arrêt', 'commune', 'mode', 'lignes'], stops.map(stop =>
-    [stop.id, stop.name, stop.town, stop.mode, linesAt(deps, lines, stop.id).map(l => l.name).join(' ')]));
-}
-
 /** Logos des lignes affichées. Ceux des bus viennent d'une API au quota très bas : line_icon les donne à la demande. */
 async function departureIcons(deps: McpDeps, departures: Departure[]): Promise<string> {
   const shown = new Map(departures.flatMap(({ line }) => (line?.mode && line.mode !== 'bus' ? [[line.id, line] as const] : [])));
@@ -350,10 +305,6 @@ function lineColors(deps: McpDeps, departures: Departure[]): string {
     return name && route.route_color ? [`${name} #${route.route_color}`] : [];
   });
   return colors.length ? `Couleurs : ${colors.join(', ')}` : '';
-}
-
-function describeStop({ id, name, town, mode }: Stop): string {
-  return `${name} ${id} (${[mode, town].filter(Boolean).join(', ')})`;
 }
 
 // ---------- Passages ----------
@@ -407,6 +358,11 @@ function scheduledDepartures(deps: McpDeps, lines: LineIndex | null, stopId: str
     console.error(`[MCP] Horaires théoriques indisponibles : ${(err as Error).message}`);
     return null;
   }
+}
+
+/** Heure prévue, retard exclu. */
+function plannedTimeOf(d: Departure): number {
+  return Date.parse(d.aimedTime ?? d.expectedTime ?? '');
 }
 
 function timeOf(d: Departure): number {

@@ -10,8 +10,8 @@ Le nom du service s'écrit toujours **InfoStation**, avec un I et un S majuscule
 
 ## Données
 
-1. `search_stop` pour le départ et pour l'arrivée, en parallèle, avec le même `mode`. `timetable` attend des identifiants.
-2. `timetable` pour un widget ou du texte, `timetable_pdf` seulement si un PDF est demandé. Ne pas appeler les deux.
+1. Pas de `search_stop` avant : `timetable` et `timetable_pdf` acceptent les noms d'arrêts. Passer `line` ou `mode` si l'utilisateur les donne. Nom ambigu : la réponse liste les arrêts, lui faire choisir.
+2. `timetable` pour un widget ou du texte, `timetable_pdf` seulement si un PDF est demandé. Ne pas appeler les deux. Dans un widget, appeler `line_icon` en même temps si la ligne est connue.
 
 Seuls les trajets directs existent. Sans résultat, vérifier que les deux arrêts sont du même mode, puis dire qu'il faut une correspondance.
 

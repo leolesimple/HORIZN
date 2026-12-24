@@ -107,6 +107,25 @@ describe('timetable', () => {
     expect(times(text)).toHaveLength(500);
   });
 
+  it('accepte des noms, dans un même mode, et fait choisir si un nom est ambigu', async () => {
+    const stops = new StopIndex([...STOPS,
+      { arrid: '3', zdaid: '300', arrname: 'Nation', arrtype: 'rail' }, { arrid: '4', zdaid: '301', arrname: 'Nation', arrtype: 'metro' },
+      { arrid: '5', zdaid: '302', arrname: 'Bastille', arrtype: 'metro' },
+      { arrid: '6', zdaid: '303', arrname: 'Nanterre Ville', arrtype: 'rail' }, { arrid: '7', zdaid: '304', arrname: 'Nanterre Préfecture', arrtype: 'rail' },
+    ]);
+    const asked: string[][] = [];
+    const { call } = await connect({ stops, gtfs: {
+      getRoutes: () => ROUTES, getDirectTrips: (from, to) => { asked.push([from[0]!, to[0]!]); return []; },
+    } });
+    await call('timetable', { from: 'houilles', to: 'Asnieres' });
+    await call('timetable', { from: 'Nation', to: 'Bastille' });
+    expect([asked[0], asked[2]]).toEqual([
+      [stops.gtfsIds('100')[0], stops.gtfsIds('200')[0]], [stops.gtfsIds('301')[0], stops.gtfsIds('302')[0]],
+    ]);
+    const tied = await call('timetable', { from: 'Houilles', to: 'Nanterre' });
+    expect(tied.lines.slice(1).map(l => l.split('|')[0])).toEqual(['id', '304', '303']);
+  });
+
   it('explique une date hors calendrier, une date impossible et un arrêt inconnu', async () => {
     const { call } = await connect();
     expect((await call('timetable', { ...QUERY, date: '2027-06-01' })).text).toContain('disponibles du 01/12/2026 au 31/01/2027');

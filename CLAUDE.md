@@ -129,7 +129,8 @@ propres au MCP (horaires estimés, géocodage). Seul `stdio.ts` fournit `saveDoc
 
 - `next_departures` répond en un appel : nom ou identifiant d'arrêt (`findStop`, qui ne choisit jamais entre deux
   arrêts équivalents sans ligne ni position), passages, perturbations de toutes les lignes de l'arrêt.
-- `next_departures` n'utilise pas la fusion de `/next` : temps réel seul, puis GTFS seul si rien n'est trouvé (« horaires théoriques »).
+- `next_departures` n'utilise pas la fusion de `/next` : temps réel d'abord ; s'il donne moins de
+  passages que `limit`, le GTFS complète après le dernier train suivi de chaque ligne (état « théorique »).
 - Dans `/next`, `times.st` est l'heure **attendue** et `times.rt` l'heure **prévue** ; dans le MCP, `expectedTime` / `aimedTime`.
 - GTFS : `monomodalStopPlace:<zdaid>` n'existe que pour le train. Métro, tram et bus passent par les quais (`IDFM:<arrid>`,
   `StopIndex.gtfsIds`). `/next` et `/timetable` ne le font pas encore : leur repli théorique est vide pour ces modes.

@@ -6,7 +6,6 @@ import type { McpDeps } from './server.ts';
 /** Pour le train, le GTFS IDFM donne le code mission à la place de la destination. */
 export const MISSION_CODE = /^[A-Z]{4}$/;
 
-export const stopIdInput = z.string().trim().regex(/^\d{1,10}$/, 'Identifiant numérique attendu, fourni par search_stop');
 export const lineInput = z.string().trim().min(1).max(40);
 
 export const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true };
