@@ -1,3 +1,10 @@
+# [2.4.0](https://github.com/[secure]/HORIZN/compare/v2.3.1...v2.4.0) (2026-12-24)
+
+
+### Features
+
+* **mcp:** serveur MCP InfoStation, skills et logos de lignes ([#44](https://github.com/[secure]/HORIZN/issues/44)) ([529736c](https://github.com/[secure]/HORIZN/commit/529736c8b31d740bbe061b38b686378cbc533249)), closes [#25](https://github.com/[secure]/HORIZN/issues/25)
+
 ## [2.3.1](https://github.com/[secure]/HORIZN/compare/v2.3.0...v2.3.1) (2026-12-18)
 
 
