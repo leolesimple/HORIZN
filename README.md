@@ -72,6 +72,8 @@ le boot plutôt qu'un tableau vide en attendant qu'un client déclenche chaque r
 | `GET /search` | Recherche d'arrêts par nom | `q=austerlitz` | 20/min |
 | `GET /equipments` | Pannes ascenseurs/escalators | `stopId=71135` | 100/min |
 | `GET /status` | État complet : GTFS, cache, les 4 sources, maintenance | — | 100/min |
+| `GET /line-icon/:lineId` | Logo SVG d'une ligne (voir ci-dessous) | `lineId` = `C01742` | 100/min |
+| `POST /mcp` | Serveur MCP pour agents (voir ci-dessous) | — | 60/min |
 
 ### Routes admin — `X-API-Key: <clé admin>`
 
@@ -217,6 +219,58 @@ Pannes d'ascenseurs et escalators. Même source que `/traffic` (disruptions_bulk
 
 Cache : 90s (SQLite, partagé avec `/traffic`). Réponse enrichie de `status`
 + entrée `traffic` dans `sources` — voir [Mode dégradé](#-mode-dégradé).
+
+---
+
+## `POST /mcp`
+
+Serveur MCP (Streamable HTTP, sans état) en lecture seule. Authentification par `X-API-Key`,
+en attendant OAuth. Le quota est partagé avec `/next`.
+
+| Outil | Entrées | Sortie |
+|-------|---------|--------|
+| `search_stop` | `query`, `limit?`, `mode?` | Arrêts et leurs lignes (recherche locale, sans appel PRIM) |
+| `next_departures` | `stop` (nom ou identifiant), `line?`, `mode?`, `direction?`, `lat?`+`lon?`, `icons?`, `limit?` | Passages temps réel, ou « horaires théoriques », et perturbations des lignes de l'arrêt |
+| `line_status` | `line?`, `mode?` | Perturbations en cours : messages complets avec `line`, titres seulement sinon |
+| `train_info` | `train`, `line` | Un train arrêt par arrêt : heures prévues, attendues et réelles, voies, prochain arrêt |
+| `timetable` | `from`, `to`, `date?`, `line?`, `after?`, `before?` | Horaires théoriques d'une journée, trajets directs, avec la couleur des lignes |
+| `timetable_pdf` | comme `timetable` | La même fiche en PDF (document non officiel) |
+| `line_icon` | `lines` | Logo SVG d'une ou plusieurs lignes |
+| `nearby_stops` | `address` ou `lat`+`lon`, `mode?`, `radius?`, `limit?` | Arrêts proches, lignes et distance à vol d'oiseau |
+
+Le serveur fournit aussi des **skills** (extension MCP `io.modelcontextprotocol/skills`, SEP-2640), chargés par les clients
+compatibles : `ecran-departs`, `fiche-horaire` et `suivi-train`. Ils expliquent quels outils appeler et comment présenter le résultat.
+
+Une fiche horaire couvre les départs de 03:00 au lendemain 03:00 ; les heures sont arrondies à la minute la plus proche.
+En stdio, `timetable_pdf` écrit dans `INFOSTATION_OUTPUT_DIR` (défaut `~/Downloads`) sans jamais remplacer un fichier.
+En HTTP, rien n'est écrit : le PDF est joint à la réponse (`application/pdf`, base64).
+Un nom qui désigne plusieurs arrêts équivalents (« Nanterre ») renvoie leur liste, sauf si `lat` et `lon` permettent de prendre le plus proche.
+`train_info` s'appuie sur une API limitée à 1 000 appels par jour (cache de 30 s par ligne).
+
+`mode` : `rail` (RER, Transilien, TER), `metro`, `tram` ou `bus`. Les réponses sont en texte compact,
+sans JSON : un en-tête, puis un tableau `a|b|c` sans ses colonnes vides. Heures de Paris, `HH:MM`.
+
+```bash
+claude mcp add --transport http infostation http://localhost:3003/mcp --header "X-API-Key: hzn_..."
+```
+
+En local, le transport stdio évite de lancer le serveur HTTP et n'a pas besoin de clé `hzn_`. Il lit
+`PRIM_API_KEY` dans `.env` et demande une base GTFS importée (`npm run setup-gtfs`), qu'il ne met pas à jour.
+
+```bash
+claude mcp add --scope user infostation -- node /chemin/vers/HORIZN/src/mcp/stdio.ts
+```
+
+---
+
+## `GET /line-icon/:lineId`
+
+Logo SVG d'une ligne. `lineId` au format `C00000` (400 sinon, 404 si la ligne n'est pas dans le GTFS). La clé API
+est requise : une balise `<img>` ne peut pas l'envoyer, le front doit passer par son serveur.
+
+L'en-tête `X-Icon-Source` donne l'origine : `local` (fichiers de `assets/brand/lines`), `cache`, `ilico` (API PRIM,
+40 appels par jour au plus, conservés 18 mois sous `data/line-icons/`) ou `generated` (badge à la couleur de la ligne,
+caché 1 h). Les autres réponses sont cachées 1 jour, avec `ETag`. En maintenance, aucun appel à ILICO.
 
 ---
 

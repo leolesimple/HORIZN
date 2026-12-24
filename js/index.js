@@ -22,6 +22,9 @@ const statusService = require('./services/SystemStatusService');
 const { requireAdmin, requireFrontend } = require('./middleware/auth');
 const { rateLimitPublic, rateLimitAdmin, rateLimitSearch, rateLimitNext } = require('./middleware/rateLimit');
 const { denySensitivePaths, securityHeaders } = require('./middleware/security');
+const { mcpHandler } = require('../src/mcp/http.ts');
+const { lineIconRoute } = require('../src/line-icons/route.ts');
+const { getLineIcon } = require('../src/line-icons/instance.ts');
 
 const app  = express();
 app.set('trust proxy', 1);
@@ -285,6 +288,14 @@ const nextTrainsHandler = async (req, res) => {
 app.get('/next',      rateLimitNext, requireFrontend, maintenanceGuard, nextTrainsHandler);
 app.get('/nextTrains', rateLimitNext, requireFrontend, maintenanceGuard, nextTrainsHandler);
 
+// --- GET /line-icon/:lineId ---
+// Pas de maintenanceGuard : les logos du dépôt et du cache restent disponibles.
+app.get('/line-icon/:lineId', ...lineIconRoute({
+  gtfs,
+  getLineIcon,
+  isMaintenance: () => statusService.isMaintenanceMode(),
+}));
+
 // --- GET /timetable ---
 app.get('/timetable', rateLimitPublic, requireFrontend, maintenanceGuard, (req, res) => {
   const stopId = req.query.stopId;
@@ -446,6 +457,22 @@ app.get('/equipments', rateLimitPublic, requireFrontend, maintenanceGuard, async
     console.error(`[ERROR] /equipments stopId=${stopId}: ${err.message}`);
     res.status(500).json({ error: 'Erreur interne.' });
   }
+});
+
+// ========================================================================
+// MCP (Streamable HTTP sans état ; clé API en attendant OAuth, cf. #41)
+// ========================================================================
+
+app.all('/mcp', rateLimitNext, requireFrontend, maintenanceGuard, express.json({ limit: '100kb' }), mcpHandler);
+
+// Corps illisible ou trop gros : erreur JSON-RPC, pas la page d'erreur d'Express
+app.use('/mcp', (err, req, res, _next) => {
+  const status = err.status >= 400 && err.status < 500 ? err.status : 500;
+  if (status === 500) console.error(`[ERROR] /mcp: ${err.message}`);
+  const error = status === 500
+    ? { code: -32603, message: 'Erreur interne.' }
+    : { code: -32700, message: 'Corps de requête invalide.' };
+  res.status(status).json({ jsonrpc: '2.0', id: null, error });
 });
 
 // ========================================================================

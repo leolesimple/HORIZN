@@ -7,7 +7,8 @@ API REST Node.js/Express pour les transports Île-de-France. Fusionne le temps r
 Backend pur : aucun fichier statique servi. Docker + Cloudflare Tunnel, port 3003.
 
 ## Stack
-Node.js 24, Express 5, better-sqlite3, axios, rate-limiter-flexible, jsonwebtoken. Pas de TypeScript, pas de framework de test.
+Node.js 24, Express 5, better-sqlite3, axios, rate-limiter-flexible, jsonwebtoken. Code historique en JavaScript (`js/`) ; nouveau code en TypeScript strict (`src/`),
+exécuté directement par Node (type stripping, donc syntaxe effaçable uniquement et aucun build). Tests : Vitest.
 
 ## Commandes
 
@@ -27,9 +28,9 @@ docker exec horizn node js/scripts/setupGTFS.js   # refresh GTFS dans le contene
 
 ### Tests / CI
 
-`npm test` n'est pas implémenté (exit 1). La CI (`.github/workflows/ci.yml`) tient lieu de suite :
-`npm audit --audit-level=moderate`, `npm ls --all`, `node --check` sur chaque `js/**/*.js`, puis un
-smoke test qui démarre le serveur et `curl` `/health`. Avant de pousser, reproduire localement :
+`npm test` (Vitest, `test/*.test.mts`) couvre `/mcp`, `/line-icon`, l'import GTFS et l'heure de Paris ; les autres
+routes REST n'ont pas encore de tests. La CI (`.github/workflows/ci.yml`) lance `npm audit --audit-level=moderate`, `npm ls --all`,
+`node --check` sur chaque `js/**/*.js`, `npm run typecheck`, `npm test`, puis un smoke test qui démarre le serveur et `curl` `/health`. Avant de pousser, reproduire localement :
 
 ```bash
 find js -type f -name '*.js' -print0 | xargs -0 -n1 node --check
@@ -107,6 +108,46 @@ variable configurée, la route refuse en 501 (fail-closed, pas de repli sur la s
 - **LoggerService** / **AdminService** — write-stream par jour ; stats/logs/cache/health servis sous `/admin/*` (lecture des `.jsonl`).
 - **SystemStatusService** — registre passif de santé des sources + mode maintenance persisté. Voir « Mode dégradé » ci-dessous. Ne fait aucun appel réseau propre.
 
+### Serveur MCP (`src/mcp/`, route `/mcp`)
+
+`http.ts` (route `/mcp`) et `stdio.ts` (usage local, `npm run mcp`) sont les deux transports ; en stdio, rien d'autre que le
+protocole ne doit sortir sur stdout. `deps.ts` branche les services existants, `server.ts` définit les outils (dépendances injectées, donc testables
+sans réseau ni base), `stops.ts` et `lines.ts` sont des index en mémoire. Une instance de serveur par requête, sans session.
+Un module par famille d'outils : `train.ts`, `timetable.ts` (texte, et PDF via `pdf.ts`), `nearby.ts`, `icons.ts` ; `prim.ts` porte les appels PRIM
+propres au MCP (horaires estimés, géocodage). Seul `stdio.ts` fournit `saveDocument` : en HTTP rien n'est écrit sur le disque.
+
+- **Skills** : un dossier par skill dans `src/mcp/skills/<nom>/SKILL.md`, `name` identique au dossier, servis par `skills.ts` (extension
+  SEP-2640 du SDK, HTTP et stdio). Ajouter un dossier suffit ; `test/skills.test.mts` vérifie le format et les outils cités. Modifier un
+  skill change son empreinte : les clients peuvent redemander l'accord. Pas d'`await` au premier niveau dans `http.ts` (chargé par `require()`).
+- **Sorties en texte compact, jamais de `structuredContent` ni d'`outputSchema`** : Claude Code transmet le JSON structuré au modèle à la
+  place du texte, pour 2 à 10 fois plus de tokens. Passer par `success()` et `table()` (`shared.ts`). TOON mesuré : 2 à 25 % de tokens en plus.
+- `train_info` : API `estimated-timetable`, **1 000 appels par jour** (cache 30 s par ligne, réponse de moins de 2 min en cas d'échec).
+- Adresses (`nearby_stops`) et positions (`lat`, `lon`) : données personnelles, cache mémoire uniquement, ni SQLite ni journaux.
+- Fiche horaire : journée de 03:00 à 03:00 le lendemain. IDFM classe des trains d'après minuit à la date civile
+  suivante (00:11) et non en 24:11 : la requête lit donc aussi le lendemain. Minutes arrondies au plus proche.
+  Les polices PDF standard ne couvrent que WinAnsi ; `pdftoppm` peut rendre le gras en normal, pas les lecteurs PDF.
+
+- `next_departures` répond en un appel : nom ou identifiant d'arrêt (`findStop`, qui ne choisit jamais entre deux
+  arrêts équivalents sans ligne ni position), passages, perturbations de toutes les lignes de l'arrêt.
+- `next_departures` n'utilise pas la fusion de `/next` : temps réel seul, puis GTFS seul si rien n'est trouvé (« horaires théoriques »).
+- Dans `/next`, `times.st` est l'heure **attendue** et `times.rt` l'heure **prévue** ; dans le MCP, `expectedTime` / `aimedTime`.
+- GTFS : `monomodalStopPlace:<zdaid>` n'existe que pour le train. Métro, tram et bus passent par les quais (`IDFM:<arrid>`,
+  `StopIndex.gtfsIds`). `/next` et `/timetable` ne le font pas encore : leur repli théorique est vide pour ces modes.
+- Perturbations : PRIM les rattache aux lignes dans `lines[].impactedObjects[].disruptionIds` (587 sur 589 le 24/12/2026, contre
+  112 par `impactedSections`). `TrafficService.getDisruptions()` s'en sert ; `/traffic` filtre encore sur `impactedSections`.
+- GTFS ferré : `trip_headsign` est le code mission, la destination est le dernier arrêt (`GTFSService.getTermini`).
+
+### Heure de Paris (`js/utils/parisTime.js`)
+
+Tout calcul d'horaire GTFS passe par ce module, jamais par `getHours()` / `setHours()` : le conteneur peut être en UTC.
+
+### Logos de ligne (`src/line-icons/`, route `GET /line-icon/:lineId`)
+
+`service.ts` est partagé par la route et les fiches PDF : `assets/brand/lines` (nom de fichier déduit du mode et du nom
+de ligne), puis `data/line-icons/`, puis l'API ILICO (**quota 50 appels par jour**, plafond serveur à 40 compté dans
+`quota.json`), puis badge généré. Un logo récupéré vaut 548 jours à partir de sa date enregistrée ; ensuite il est servi
+et rafraîchi en arrière-plan, jamais remplacé par un badge. Les SVG tiers actifs ou à référence externe sont refusés.
+
 ### Deux sources de clés API (cumulatives, `js/middleware/auth.js`)
 
 1. `.env` : `FRONTEND_API_KEY`, `ADMIN_API_KEY` (fallback) — usage suivi en mémoire seulement
@@ -130,7 +171,12 @@ Un verrou `data/.gtfs_lock` (ignoré après 1 h) interdit deux imports simultan�
 toutes les 6 h, si `GTFS_AUTO_REFRESH=1` (posé dans le `Dockerfile`, absent en dev et en CI). Aucun
 cron externe.
 
-Le script importe `stops`, `routes`, `trips`, `stop_times`, `calendar`, `shapes`. Pour reconstruire une base après un changement d'import sans nouveau ZIP, supprimer `data/.gtfs_hash` avant de relancer (sinon le hash identique fait un skip).
+Le script importe `stops`, `routes`, `trips`, `stop_times`, `calendar`, `calendar_dates`, `shapes`.
+**Tout changement de l'import doit incrémenter `SCHEMA_VERSION`** (`PRAGMA user_version`) : une base plus ancienne est alors
+reconstruite au prochain passage, même si le ZIP n'a pas changé. Pour forcer à la main, supprimer `data/.gtfs_hash`.
+
+`calendar_dates` (services ajoutés ou supprimés) n'est appliqué qu'aux requêtes du MCP (`getDirectTrips`, et
+`getScheduledDepartures` avec `stopIds`) ; `/next` et `/timetable` lisent encore `calendar` seul. Sans la table, repli sur `calendar`.
 
 ## Pièges connus
 

@@ -21,6 +21,9 @@ const LOCK_STALE_MS = 3600000;
 
 const BATCH_SIZE = 50000;
 
+// À incrémenter quand l'import change : une base plus ancienne est reconstruite même si le ZIP est identique
+const SCHEMA_VERSION = 1;
+
 function q(...a) {
   if (!['1','true','yes','on'].includes(String(process.env.QUIET_MODE || '').toLowerCase())) console.log(...a);
 }
@@ -40,7 +43,7 @@ async function main() {
   const zipHash = sha256(ZIP_PATH);
   const prevHash = readHash();
 
-  if (zipHash === prevHash && fs.existsSync(DB_PATH)) {
+  if (zipHash === prevHash && schemaVersion(DB_PATH) >= SCHEMA_VERSION) {
     q(`  └─ ZIP inchangé (${zipHash.slice(0,12)}…), skip`);
     return;
   }
@@ -107,6 +110,16 @@ function acquireLock() {
   return true;
 }
 
+/** Version d'import de la base en place, -1 si elle est absente ou illisible. */
+function schemaVersion(dbPath) {
+  try {
+    const db = new Database(dbPath, { readonly: true, fileMustExist: true });
+    try { return db.pragma('user_version', { simple: true }); } finally { db.close(); }
+  } catch {
+    return -1;
+  }
+}
+
 function sha256(f) { return crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex'); }
 function readHash() { try { return fs.readFileSync(HASH_FILE,'utf-8').trim(); } catch { return ''; } }
 function writeHash(h) { fs.writeFileSync(HASH_FILE, h); }
@@ -157,6 +170,12 @@ async function rebuildDB() {
     t(rows);
   };
 
+  const sCalDate = db.prepare(`INSERT INTO calendar_dates (service_id,date,exception_type) VALUES (?,?,?)`);
+  ins.calendar_dates = rows => {
+    const t = db.transaction(r => { for (const x of r) sCalDate.run(x.service_id, x.date, n(x.exception_type)); });
+    t(rows);
+  };
+
   const sShape = db.prepare(`INSERT INTO shapes (shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence) VALUES (?,?,?,?)`);
   ins.shapes = rows => {
     const t = db.transaction(r => { for (const x of r) sShape.run(x.shape_id, n(x.shape_pt_lat), n(x.shape_pt_lon), n(x.shape_pt_sequence)); });
@@ -169,6 +188,7 @@ async function rebuildDB() {
   await importCSV(ZIP_PATH, 'trips.txt',      db, ins.trips);
   await importCSV(ZIP_PATH, 'stop_times.txt', db, ins.stop_times);
   await importCSV(ZIP_PATH, 'calendar.txt',   db, ins.calendar);
+  await importCSV(ZIP_PATH, 'calendar_dates.txt', db, ins.calendar_dates);
   await importCSV(ZIP_PATH, 'shapes.txt',     db, ins.shapes);
 
   q('  └─ Création index…');
@@ -189,6 +209,7 @@ async function rebuildDB() {
     throw new Error(`Import rejeté (stop_times: ${hasTimes ? 'ok' : 'vide'}, fin de calendrier: ${last || 'aucune'})`);
   }
 
+  db.pragma(`user_version = ${SCHEMA_VERSION}`);
   db.pragma('journal_mode = WAL');
   db.pragma('synchronous = NORMAL');
   db.pragma('locking_mode = NORMAL');

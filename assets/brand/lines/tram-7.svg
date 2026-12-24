@@ -1,0 +1,40 @@
+<!--
+  - Copyright (c) 2025 Léo Lesimple.
+  -  Tous droits réservés.
+  -
+  -  Ce code source est la propriété exclusive de Léo Lesimple.
+  -  Toute reproduction, distribution, modification ou utilisation de ce code,
+  -  en tout ou en partie, sans autorisation écrite préalable est strictement interdite.
+  -
+  -  Créé le : 6/11/25, 11:56 AM.
+  -->
+
+<svg width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M11.6267 128C5.22667 128 0 122.776 0 116.378V11.6218C0 5.22449 5.22667 0 11.6267 0H116.373C122.773 0 128 5.22449 128 11.6218V116.325C128 122.722 122.773 127.947 116.373 127.947H11.6267V128Z" fill="white" style="fill:white;fill-opacity:1;"/>
+<g clip-path="url(#clip0_628_448)">
+<path d="M48.8988 50.1022V86.8722H38.9909V50.1022H25.2081V42.035H62.6779V50.1022H48.8988Z" fill="black" style="fill:black;fill-opacity:1;"/>
+<mask id="mask0_628_448" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="6" y="6" width="117" height="117">
+<path d="M122.39 6H6V122.39H122.39V6Z" fill="white" style="fill:white;fill-opacity:1;"/>
+</mask>
+<g mask="url(#mask0_628_448)">
+<path d="M87.3708 86.8722H77.1459C77.1459 80.9669 78.7316 77.154 82.6685 69.8523L93.5931 49.5298H71.8088V42.035H103.184V49.3405C93.3381 66.4221 87.3708 79.8222 87.3708 86.8722Z" fill="black" style="fill:black;fill-opacity:1;"/>
+</g>
+<mask id="mask1_628_448" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="6" y="6" width="117" height="117">
+<path d="M122.39 6H6V122.39H122.39V6Z" fill="white" style="fill:white;fill-opacity:1;"/>
+</mask>
+<g mask="url(#mask1_628_448)">
+<path d="M116.572 23.4581H11.8195C8.6057 23.4581 6 20.8519 6 17.6386V11.8182C6 8.60484 8.6057 5.99915 11.8195 5.99915H116.572C119.786 5.99915 122.392 8.60484 122.392 11.8186V17.6386C122.392 20.8519 119.786 23.4581 116.572 23.4581Z" fill="#976238" style="fill:#976238;fill:color(display-p3 0.5922 0.3843 0.2196);fill-opacity:1;"/>
+</g>
+<mask id="mask2_628_448" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="6" y="6" width="117" height="117">
+<path d="M122.39 6H6V122.39H122.39V6Z" fill="white" style="fill:white;fill-opacity:1;"/>
+</mask>
+<g mask="url(#mask2_628_448)">
+<path d="M122.392 116.571V110.752C122.392 107.538 119.786 104.932 116.572 104.932H11.8195C8.6057 104.932 6 107.538 6 110.752V116.571C6 119.786 8.6057 122.391 11.8195 122.391H116.572C119.786 122.391 122.392 119.786 122.392 116.571Z" fill="#976238" style="fill:#976238;fill:color(display-p3 0.5922 0.3843 0.2196);fill-opacity:1;"/>
+</g>
+</g>
+<defs>
+<clipPath id="clip0_628_448">
+<rect width="116.39" height="116.39" fill="white" style="fill:white;fill-opacity:1;" transform="translate(6 6)"/>
+</clipPath>
+</defs>
+</svg>

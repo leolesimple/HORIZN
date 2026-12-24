@@ -1,0 +1,24 @@
+<!--
+  - Copyright (c) 2025 Léo Lesimple.
+  -  Tous droits réservés.
+  -
+  -  Ce code source est la propriété exclusive de Léo Lesimple.
+  -  Toute reproduction, distribution, modification ou utilisation de ce code,
+  -  en tout ou en partie, sans autorisation écrite préalable est strictement interdite.
+  -
+  -  Créé le : 6/11/25, 11:56 AM.
+  -->
+
+<svg width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#clip0_628_196)">
+<path d="M11.6267 128C5.22667 128 0 122.776 0 116.378V11.6218C0 5.22449 5.22667 0 11.6267 0H116.373C122.773 0 128 5.22449 128 11.6218V116.325C128 122.722 122.773 127.947 116.373 127.947H11.6267V128Z" fill="white" style="fill:white;fill-opacity:1;"/>
+<path d="M116.427 23.1371H11.68C8.48003 23.1371 5.8667 20.5248 5.8667 17.3262V11.5153C5.8667 8.31659 8.48003 5.70435 11.68 5.70435H116.427C119.627 5.70435 122.24 8.31659 122.24 11.5153V17.3262C122.24 20.5248 119.627 23.1371 116.427 23.1371ZM122.187 116.272V110.461C122.187 107.262 119.573 104.65 116.373 104.65H11.68C8.48003 104.65 5.8667 107.262 5.8667 110.461V116.272C5.8667 119.47 8.48003 122.083 11.68 122.083H116.427C119.627 122.083 122.24 119.47 122.24 116.272" fill="#00A092" style="fill:#00A092;fill:color(display-p3 0.0000 0.6275 0.5725);fill-opacity:1;"/>
+<path d="M33.3333 49.7927V86.5773H23.4667V49.7927H9.65332V41.7427H47.1467V49.7927H33.3333Z" fill="black" style="fill:black;fill-opacity:1;"/>
+<path d="M69.4934 86.5773V51.3386C66.7734 53.5244 62.4534 55.4436 59.4668 56.9363L56.4268 50.0592C61.1201 48.0867 66.7734 45.1012 71.2001 41.7426H78.9868V86.5773H69.4401H69.4934ZM113.12 77.1945V86.524H104.213V77.1945H84.0001V68.878L101.387 41.6893H113.067V70.1575H118.347V77.1412H113.067L113.12 77.1945ZM104.213 49.6327H104.107C103.893 50.379 102.613 53.0979 100.853 55.9234L91.6801 70.2641H104.213V49.6327Z" fill="black" style="fill:black;fill-opacity:1;"/>
+</g>
+<defs>
+<clipPath id="clip0_628_196">
+<rect width="128" height="128" fill="white" style="fill:white;fill-opacity:1;"/>
+</clipPath>
+</defs>
+</svg>

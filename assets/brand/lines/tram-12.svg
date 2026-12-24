@@ -1,0 +1,26 @@
+<!--
+  - Copyright (c) 2025 Léo Lesimple.
+  -  Tous droits réservés.
+  -
+  -  Ce code source est la propriété exclusive de Léo Lesimple.
+  -  Toute reproduction, distribution, modification ou utilisation de ce code,
+  -  en tout ou en partie, sans autorisation écrite préalable est strictement interdite.
+  -
+  -  Créé le : 6/11/25, 11:56 AM.
+  -->
+
+<svg width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M11.6267 128C5.22667 128 0 122.776 0 116.378V11.6218C0 5.22449 5.22667 0 11.6267 0H116.373C122.773 0 128 5.22449 128 11.6218V116.325C128 122.722 122.773 127.947 116.373 127.947H11.6267V128Z" fill="white" style="fill:white;fill-opacity:1;"/>
+<g clip-path="url(#clip0_628_207)">
+<path d="M34.7281 49.7769V88.4287H24.7302V49.7769H10.8488V41.3217H48.5681V49.7769H34.7281Z" fill="black" style="fill:black;fill-opacity:1;"/>
+<path d="M71.0428 88.3856V51.3732C68.3161 53.6594 63.937 55.8595 60.9625 57.2399L57.9052 50.0359C62.6147 47.9652 68.3161 44.8162 72.778 41.2788H80.6276V88.3856H71.0428Z" fill="black" style="fill:black;fill-opacity:1;"/>
+<path d="M88.23 88.3856V82.1737C89.3867 76.6951 94.5508 71.6911 100.541 66.2125C103.557 63.4948 106.821 60.0869 106.821 55.5143C106.821 51.4592 104.26 48.0513 99.3433 48.0513C95.3773 48.0513 92.6506 51.0709 91.5351 52.3218L86.8251 45.7649C91.163 41.8393 95.2117 39.9413 101.285 39.9413C109.217 39.9413 116.695 44.7297 116.695 54.3496C116.695 62.4165 111.779 66.2125 106.325 71.3459C104.012 73.546 99.5084 77.6874 98.9302 80.4051H117.521V88.2993H88.23V88.3856Z" fill="black" style="fill:black;fill-opacity:1;"/>
+<path d="M116.541 23.4802H11.8289C8.62713 23.4802 6 20.8951 6 17.6535V11.8268C6 8.6262 8.58608 6 11.8289 6H116.541C119.743 6 122.37 8.58516 122.37 11.8268V17.6535C122.37 20.8951 119.743 23.4802 116.541 23.4802Z" fill="#B90845" style="fill:#B90845;fill:color(display-p3 0.7255 0.0314 0.2706);fill-opacity:1;"/>
+<path d="M122.37 116.543V110.717C122.37 107.516 119.784 104.89 116.541 104.89H11.8289C8.62713 104.89 6 107.475 6 110.717V116.543C6 119.744 8.58608 122.37 11.8289 122.37H116.541C119.743 122.37 122.37 119.744 122.37 116.543Z" fill="#B90845" style="fill:#B90845;fill:color(display-p3 0.7255 0.0314 0.2706);fill-opacity:1;"/>
+</g>
+<defs>
+<clipPath id="clip0_628_207">
+<rect width="116.37" height="116.37" fill="white" style="fill:white;fill-opacity:1;" transform="translate(6 6)"/>
+</clipPath>
+</defs>
+</svg>

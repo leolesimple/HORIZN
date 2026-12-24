@@ -1,0 +1,51 @@
+<!--
+  - Copyright (c) 2025 Léo Lesimple.
+  -  Tous droits réservés.
+  -
+  -  Ce code source est la propriété exclusive de Léo Lesimple.
+  -  Toute reproduction, distribution, modification ou utilisation de ce code,
+  -  en tout ou en partie, sans autorisation écrite préalable est strictement interdite.
+  -
+  -  Créé le : 6/11/25, 11:56 AM.
+  -->
+
+<svg width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M11.6267 128C5.22667 128 0 122.776 0 116.378V11.6218C0 5.22449 5.22667 0 11.6267 0H116.373C122.773 0 128 5.22449 128 11.6218V116.325C128 122.722 122.773 127.947 116.373 127.947H11.6267V128Z" fill="white" style="fill:white;fill-opacity:1;"/>
+<g clip-path="url(#clip0_628_462)">
+<mask id="mask0_628_462" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="6" y="6" width="117" height="117">
+<path d="M122.39 6H6V122.39H122.39V6Z" fill="white" style="fill:white;fill-opacity:1;"/>
+</mask>
+<g mask="url(#mask0_628_462)">
+<path d="M70.3895 88.0081C63.9742 88.0081 60.4188 86.4227 57.4329 84.6448L60.9255 77.7199C62.8319 79.054 65.9439 80.643 69.7539 80.643C74.9636 80.643 78.2017 77.5939 78.2017 73.781C78.2017 68.637 74.2656 66.859 69.6906 66.859H65.0561V59.4279H69.7535C74.1363 59.4279 76.8672 57.1404 76.8672 53.7111C76.8672 50.8541 74.709 48.2488 70.008 48.2488C65.8802 48.2488 63.1493 50.2185 61.6896 51.4897L58.4487 44.8827C62.2591 42.3435 66.3902 40.8805 72.0409 40.8805C81.1872 40.8805 86.3973 46.3424 86.3973 52.3142C86.3973 56.9516 83.9185 60.6359 79.1547 62.4138V62.5395C84.1098 63.4929 87.857 67.3029 87.857 73.5921C87.8574 81.4671 80.8069 88.0081 70.3895 88.0081Z" fill="black" style="fill:black;fill-opacity:1;"/>
+</g>
+<mask id="mask1_628_462" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="6" y="6" width="117" height="117">
+<path d="M122.39 6H6V122.39H122.39V6Z" fill="white" style="fill:white;fill-opacity:1;"/>
+</mask>
+<g mask="url(#mask1_628_462)">
+<path d="M105.913 78.4574C103.997 78.4574 101.746 77.6928 100.454 76.4967V77.6452H93.9434V42.2198H100.694V55.4311C102.418 52.9428 104.381 51.2671 107.637 51.2671C114.337 51.2671 117.113 58.3989 117.113 64.5744C117.113 70.3208 114.097 78.4574 105.913 78.4574ZM105.05 57.1067C103.71 57.1067 102.658 57.6824 101.938 58.3989C100.79 59.5018 100.646 60.2187 100.646 61.7022V70.3689C100.646 72.1377 101.698 73.7173 104.762 73.7173C109.073 73.7173 110.125 69.0734 110.125 65.5816C110.125 62.1342 109.31 57.1067 105.05 57.1067Z" fill="black" style="fill:black;fill-opacity:1;"/>
+</g>
+<mask id="mask2_628_462" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="6" y="6" width="117" height="117">
+<path d="M122.39 6H6V122.39H122.39V6Z" fill="white" style="fill:white;fill-opacity:1;"/>
+</mask>
+<g mask="url(#mask2_628_462)">
+<path d="M34.7119 50.1535V86.9236H24.804V50.1535H11.0212V42.0868H48.491V50.1535H34.7119Z" fill="black" style="fill:black;fill-opacity:1;"/>
+</g>
+<mask id="mask3_628_462" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="6" y="6" width="117" height="117">
+<path d="M122.39 6H6V122.39H122.39V6Z" fill="white" style="fill:white;fill-opacity:1;"/>
+</mask>
+<g mask="url(#mask3_628_462)">
+<path d="M116.572 23.4581H11.8195C8.6057 23.4581 6 20.8519 6 17.6386V11.8182C6 8.60484 8.6057 5.99915 11.8195 5.99915H116.572C119.786 5.99915 122.392 8.60484 122.392 11.8186V17.6386C122.392 20.8519 119.786 23.4581 116.572 23.4581Z" fill="#008B5A" style="fill:#008B5A;fill:color(display-p3 0.0000 0.5451 0.3529);fill-opacity:1;"/>
+</g>
+<mask id="mask4_628_462" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="6" y="6" width="117" height="117">
+<path d="M122.39 6H6V122.39H122.39V6Z" fill="white" style="fill:white;fill-opacity:1;"/>
+</mask>
+<g mask="url(#mask4_628_462)">
+<path d="M122.392 116.571V110.752C122.392 107.538 119.786 104.932 116.572 104.932H11.8195C8.6057 104.932 6 107.538 6 110.752V116.571C6 119.786 8.6057 122.391 11.8195 122.391H116.572C119.786 122.391 122.392 119.786 122.392 116.571Z" fill="#008B5A" style="fill:#008B5A;fill:color(display-p3 0.0000 0.5451 0.3529);fill-opacity:1;"/>
+</g>
+</g>
+<defs>
+<clipPath id="clip0_628_462">
+<rect width="116.39" height="116.39" fill="white" style="fill:white;fill-opacity:1;" transform="translate(6 6)"/>
+</clipPath>
+</defs>
+</svg>
