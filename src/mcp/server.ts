@@ -22,7 +22,7 @@ const MAX_DISRUPTIONS = 30;
 const MAX_STOP_DISRUPTIONS = 5;
 const SCHEDULE_HORIZON_HOURS = 3;
 const MAX_SCHEDULE_ROWS = 2000;
-const MAX_MESSAGE_LENGTH = 600;
+const MAX_MESSAGE_LENGTH = 2000;
 const MAX_TITLE_LENGTH = 120;
 const JUST_LEFT_MS = 60_000;
 /** Écart toléré entre l'heure prévue du temps réel et celle de la fiche pour un même train. */
