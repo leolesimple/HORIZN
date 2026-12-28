@@ -52,3 +52,10 @@ export function linesAt(deps: McpDeps, lines: LineIndex | null, stopId: string):
     .filter(line => line !== null)
     .sort((a, b) => a.name.localeCompare(b.name, 'fr', { numeric: true }));
 }
+
+/** Noms des lignes d'un arrêt. Un bus qui porte le nom d'un train (substitution de la J) est signalé. */
+export function lineNamesAt(deps: McpDeps, lines: LineIndex | null, stopId: string): string {
+  return linesAt(deps, lines, stopId)
+    .map(l => (l.mode === 'bus' && lines?.resolve(l.name, { mode: 'rail' }).length ? `${l.name} (bus)` : l.name))
+    .join(' ');
+}
