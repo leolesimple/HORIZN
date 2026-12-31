@@ -23,7 +23,7 @@ interface Call {
 export function registerTrainInfo(server: McpServer, deps: McpDeps): void {
   server.registerTool('train_info', {
     title: "Détail d'un train",
-    description: "Un train arrêt par arrêt, en temps réel : heures prévues, attendues et réelles, voies, prochain arrêt, suppressions.",
+    description: "Un train arrêt par arrêt, en temps réel : heures d'arrivée prévues, attendues et réelles, voies, prochain arrêt, suppressions.",
     inputSchema: z.object({
       train: z.string().trim().min(1).max(20).describe('Numéro renvoyé par next_departures, ex. "NANI22" ou "137633"'),
       line: lineInput.describe('Nom ou identifiant : "A", "J", "RER C", "C01742"'),
@@ -75,7 +75,7 @@ export function registerTrainInfo(server: McpServer, deps: McpDeps): void {
     return success([
       heading,
       split > 0 ? table(['desservis', 'prévu', 'réel', 'voie'], stops.slice(0, split).map(row)) : '',
-      split < stops.length ? table(['à venir', 'prévu', 'attendu', 'voie'], stops.slice(split).map(row)) : '',
+      split < stops.length ? table(['à venir (arrivée)', 'prévu', 'attendu', 'voie'], stops.slice(split).map(row)) : '',
     ].filter(Boolean).join('\n'));
   });
 }

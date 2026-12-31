@@ -1,6 +1,6 @@
 import type { LineIndex, Mode } from './lines.ts';
 import type { McpDeps } from './server.ts';
-import { linesAt, table } from './shared.ts';
+import { lineNamesAt, linesAt, table } from './shared.ts';
 import type { Stop } from './stops.ts';
 
 const MAX_OTHER_STOPS = 3;
@@ -52,7 +52,7 @@ export function findStop(deps: McpDeps, lines: LineIndex | null, input: string, 
 
 export function stopTable(deps: McpDeps, lines: LineIndex | null, stops: Stop[]): string {
   return table(['id', 'arrêt', 'commune', 'mode', 'lignes'], stops.map(stop =>
-    [stop.id, stop.name, stop.town, stop.mode, linesAt(deps, lines, stop.id).map(l => l.name).join(' ')]));
+    [stop.id, stop.name, stop.town, stop.mode, lineNamesAt(deps, lines, stop.id)]));
 }
 
 /** Demande au client de choisir entre des arrêts équivalents. */

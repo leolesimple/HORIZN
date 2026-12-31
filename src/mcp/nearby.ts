@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { MODES } from './lines.ts';
 import type { Address } from './prim.ts';
 import type { McpDeps } from './server.ts';
-import { READ_ONLY, failure, linesAt, loadLines, success, table } from './shared.ts';
+import { READ_ONLY, failure, lineNamesAt, loadLines, success, table } from './shared.ts';
 
 const DEFAULT_RADIUS = 800;
 const MAX_RADIUS = 3000;
@@ -60,6 +60,7 @@ export function registerNearbyStops(server: McpServer, deps: McpDeps): void {
     }
     return success(`Autour de ${where}, à moins de ${distance} m à vol d'oiseau${others}\n`
       + table(['m', 'id', 'arrêt', 'mode', 'lignes'], stops.map(stop =>
-        [stop.distance, stop.id, stop.name, stop.mode, linesAt(deps, lines, stop.id).map(l => l.name).join(' ')])));
+            [stop.distance, stop.id, stop.name, stop.mode, lineNamesAt(deps, lines, stop.id)])));
   });
 }
+  
